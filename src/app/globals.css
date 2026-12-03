@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fffbf5;
+  --foreground: #1f2937;
+  --surface: #ffffff;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --border: #e5e7eb;
+
+  /* Dynamic per-room branding CSS variables (overridden on /join/[code] and /events/[eventId]) */
+  --event-primary: #e11d48;
+  --event-secondary: #f59e0b;
+  --event-bg: #fffbf5;
+  --event-surface: #ffffff;
+  --event-text: #1f2937;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-event-primary: var(--event-primary);
+  --color-event-secondary: var(--event-secondary);
+  --font-sans: var(--font-noto-sans-thai), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes gift-wiggle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-4deg) scale(1.03);
+  }
+  40% {
+    transform: rotate(4deg) scale(1.03);
+  }
+  60% {
+    transform: rotate(-2deg) scale(1.01);
+  }
+  80% {
+    transform: rotate(2deg) scale(1.01);
+  }
+}
+
+@keyframes gift-shake {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg) scale(1.05);
+  }
+  15% {
+    transform: translateX(-8px) rotate(-8deg) scale(1.08);
+  }
+  30% {
+    transform: translateX(8px) rotate(8deg) scale(1.08);
+  }
+  45% {
+    transform: translateX(-10px) rotate(-10deg) scale(1.1);
+  }
+  60% {
+    transform: translateX(10px) rotate(10deg) scale(1.1);
+  }
+  75% {
+    transform: translateX(-6px) rotate(-6deg) scale(1.06);
+  }
+  90% {
+    transform: translateX(6px) rotate(6deg) scale(1.06);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(12px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-gift-wiggle {
+  animation: gift-wiggle 2.4s ease-in-out infinite;
+}
+
+.animate-gift-shake {
+  animation: gift-shake 0.45s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gift-wiggle,
+  .animate-gift-shake,
+  .animate-pop-in {
+    animation: none;
+  }
+}
