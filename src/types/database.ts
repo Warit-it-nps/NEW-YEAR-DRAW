@@ -5,6 +5,8 @@ export type ParticipationType = "exchange" | "attend_only";
 export type DrawMode = "secret_santa" | "gift_number";
 export type EventStatus = "open" | "drawing" | "completed";
 
+export type DrawExperience = "live_stage" | "self_draw";
+
 export interface ThemeConfig {
   preset?: string;
   primary: string;
@@ -12,6 +14,25 @@ export interface ThemeConfig {
   background: string;
   surface: string;
   text: string;
+  drawModeUi?: DrawExperience;
+}
+
+export interface StageRevealItem {
+  drawer_member_id: string;
+  drawer_display_name: string;
+  drawer_avatar_url: string | null;
+  target_member_id: string;
+  target_display_name: string;
+  target_avatar_url: string | null;
+  target_wish_note: string | null;
+  assigned_gift_number: number | null;
+  revealed_at: string;
+}
+
+export interface StageRevealResponse extends StageRevealItem {
+  draw_mode: DrawMode;
+  draw_round: number;
+  remaining_count: number;
 }
 
 export interface DbUser {

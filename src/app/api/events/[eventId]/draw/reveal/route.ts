@@ -9,7 +9,7 @@ const UUID_RE =
 /**
  * Concurrency-Safe Reveal Endpoint:
  * Locks ONLY the caller's pre-computed derangement row with PostgreSQL `FOR UPDATE`,
- * stamps `revealed_at`, and returns their exclusive assignment.
+ * stamps `revealed_at`, and returns their exclusive assignment with recipient display name.
  * Idempotent: repeated clicks return the exact same assignment safely.
  */
 export async function POST(
@@ -31,6 +31,27 @@ export async function POST(
     session.user.globalRole
   );
 
+  // Enforce draw experience mode: block early self-draw in live_stage mode
+  const { data: eventRow } = await supabase
+    .from("events")
+    .select("theme_config")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  const drawModeUi =
+    (eventRow?.theme_config as { drawModeUi?: string } | null)?.drawModeUi ??
+    "live_stage";
+
+  if (drawModeUi === "live_stage") {
+    return NextResponse.json(
+      {
+        error:
+          "ห้องนี้ใช้โหมดจับสลากทีละคนบนหน้าจอผู้จัดงาน (Live Stage) กรุณารอลุ้นผลพร้อมกันบนเวทีครับ",
+      },
+      { status: 403 }
+    );
+  }
+
   const { data, error } = await supabase.rpc("reveal_my_draw", {
     p_event_id: eventId,
   });
@@ -42,5 +63,42 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({ result: data as DrawRevealResult });
+  const result = data as DrawRevealResult;
+
+  // Ensure recipient name & avatar are always populated (even in gift_number mode)
+  // Allowed by RLS strictly because `revealed_at` was just stamped above.
+  if (!result.target_display_name) {
+    const { data: myMember } = await supabase
+      .from("event_members")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+
+    if (myMember?.id) {
+      const { data: assignment } = await supabase
+        .from("draw_assignments")
+        .select("target_member_id")
+        .eq("event_id", eventId)
+        .eq("draw_round", result.draw_round)
+        .eq("drawer_member_id", myMember.id)
+        .maybeSingle();
+
+      if (assignment?.target_member_id) {
+        const { data: targetMember } = await supabase
+          .from("event_members")
+          .select("display_name, avatar_url, wish_note")
+          .eq("id", assignment.target_member_id)
+          .maybeSingle();
+
+        if (targetMember) {
+          result.target_display_name = targetMember.display_name;
+          result.target_avatar_url = targetMember.avatar_url;
+          result.target_wish_note = targetMember.wish_note;
+        }
+      }
+    }
+  }
+
+  return NextResponse.json({ result });
 }

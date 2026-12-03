@@ -6,8 +6,12 @@ import { sanitizeCallbackUrl } from "@/lib/utils";
 
 const ERROR_MESSAGES: Record<string, string> = {
   AccountBanned: "บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ",
-  OAuthSyncFailed: "ไม่สามารถเชื่อมต่อข้อมูลบัญชีกับฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง",
+  OAuthSyncFailed: "ไม่สามารถเชื่อมต่อข้อมูลบัญชีกับฐานข้อมูลได้ กรุณาตรวจสอบค่า Supabase ใน .env.local และตรวจสอบว่ารัน schema.sql แล้ว",
   OAuthAccountNotLinked: "อีเมลนี้ถูกเชื่อมต่อกับผู้ให้บริการอื่นแล้ว กรุณาใช้วิธีเดิมในการเข้าสู่ระบบ",
+  Configuration: "ตั้งค่าการเข้าสู่ระบบไม่สมบูรณ์ (ตรวจสอบ AUTH_SECRET, AUTH_GOOGLE_ID/SECRET หรือ AUTH_LINE_ID/SECRET ใน .env.local แล้วรีสตาร์ตเซิร์ฟเวอร์)",
+  OAuthSignin: "ไม่สามารถเริ่มเชื่อมต่อกับผู้ให้บริการ OAuth ได้ กรุณาตรวจสอบ Client ID / Secret",
+  OAuthCallback: "Callback จากผู้ให้บริการไม่สำเร็จ กรุณาตรวจสอบ Authorized Redirect URI",
+  OAuthCallbackError: "Callback จากผู้ให้บริการไม่สำเร็จ กรุณาตรวจสอบ Authorized Redirect URI และ Client Secret",
   AccessDenied: "คุณยกเลิกการเข้าสู่ระบบหรือไม่ได้รับอนุญาตให้เข้าถึง",
   Default: "เกิดข้อผิดพลาดในการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง",
 };

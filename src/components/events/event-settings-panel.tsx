@@ -490,6 +490,44 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label>รูปแบบการเปิดผลจับสลาก</Label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setTheme({ ...theme, drawModeUi: "live_stage" })}
+                  className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
+                    theme.drawModeUi !== "self_draw"
+                      ? "border-[var(--event-primary)] bg-white"
+                      : "border-gray-200 bg-gray-50"
+                  }`}
+                >
+                  <span className="text-sm font-bold text-gray-900">
+                    🎬 จับทีละคนบนหน้าจอผู้จัดงาน (แนะนำ)
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    Host/Staff กดจับทีละคนบนเวทีกลาง ทุกคนลุ้นสดพร้อมกัน (กดจับก่อนคิวไม่ได้)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme({ ...theme, drawModeUi: "self_draw" })}
+                  className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
+                    theme.drawModeUi === "self_draw"
+                      ? "border-[var(--event-primary)] bg-white"
+                      : "border-gray-200 bg-gray-50"
+                  }`}
+                >
+                  <span className="text-sm font-bold text-gray-900">
+                    📱 ต่างคนต่างกดจับเองบนมือถือ
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    ทุกคนกดเปิดผลของตัวเองเป็นความลับ (เหมาะกับ Secret Santa ที่ห้ามใครรู้)
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="setBudget">งบประมาณของขวัญ</Label>

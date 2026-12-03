@@ -22,6 +22,7 @@ const themeSchema = z.object({
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   surface: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   text: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  drawModeUi: z.enum(["live_stage", "self_draw"]).optional(),
 });
 
 const createEventSchema = z.object({

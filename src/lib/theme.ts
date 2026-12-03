@@ -101,6 +101,7 @@ export function normalizeThemeConfig(raw?: Partial<ThemeConfig> | null): ThemeCo
     background: sanitizeHexColor(raw?.background, DEFAULT_THEME.background),
     surface: sanitizeHexColor(raw?.surface, DEFAULT_THEME.surface),
     text: sanitizeHexColor(raw?.text, DEFAULT_THEME.text),
+    drawModeUi: raw?.drawModeUi === "self_draw" ? "self_draw" : "live_stage",
   };
 }
 

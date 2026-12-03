@@ -2,6 +2,7 @@ import { AlertTriangle, Shield, Users } from "lucide-react";
 import { requireEventAccess } from "@/lib/auth/guards";
 import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { EventSubnav } from "@/components/events/event-subnav";
+import { EventLiveSync } from "@/components/events/event-live-sync";
 import { InviteShareCard } from "@/components/events/invite-share-card";
 import { ManageMembersPanel } from "@/components/events/manage-members-panel";
 import { DrawControlCard } from "@/components/events/draw-control-card";
@@ -53,12 +54,15 @@ export default async function ManageEventPage({
   return (
     <EventThemeShell theme={event.theme_config}>
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:py-8">
-        <EventSubnav
-          eventId={event.id}
-          role={membership.role}
-          status={event.status}
-          participationType={membership.participation_type}
-        />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <EventSubnav
+            eventId={event.id}
+            role={membership.role}
+            status={event.status}
+            participationType={membership.participation_type}
+          />
+          <EventLiveSync eventId={event.id} />
+        </div>
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">

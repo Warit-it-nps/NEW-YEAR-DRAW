@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Gift, Home, Settings, Users } from "lucide-react";
+import { ArrowLeft, Gift, Home, Settings, Tv, Users } from "lucide-react";
 import type { EventRole, EventStatus, ParticipationType } from "@/types/database";
 
 interface EventSubnavProps {
@@ -20,20 +20,27 @@ export function EventSubnav({
 }: EventSubnavProps) {
   const pathname = usePathname();
   const base = `/events/${eventId}`;
+  const isManager = role === "host" || role === "staff";
 
   const tabs = [
     { href: base, label: "หน้าห้อง", icon: Home, show: true },
     {
+      href: `${base}/stage`,
+      label: "เวทีจับสลาก (ทีละคน)",
+      icon: Tv,
+      show: isManager,
+    },
+    {
       href: `${base}/draw`,
-      label: "จับสลาก",
+      label: "ลุ้นผลจับสลาก",
       icon: Gift,
-      show: status !== "open" && participationType === "exchange",
+      show: status !== "open" && (participationType === "exchange" || !isManager),
     },
     {
       href: `${base}/manage`,
       label: "จัดการสมาชิก",
       icon: Users,
-      show: role === "host" || role === "staff",
+      show: isManager,
     },
     {
       href: `${base}/settings`,

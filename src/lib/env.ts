@@ -1,23 +1,32 @@
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value || value.trim().length === 0) {
-    throw new Error(`Missing required environment variable: ${name}`);
+function requireFirstEnv(names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value && value.trim().length > 0) {
+      return value.trim();
+    }
   }
-  return value;
+  throw new Error(`Missing required environment variable: ${names[0]}`);
 }
 
 export const serverEnv = {
   get supabaseUrl() {
-    return requireEnv("NEXT_PUBLIC_SUPABASE_URL");
+    return requireFirstEnv(["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"]);
   },
   get supabaseAnonKey() {
-    return requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    return requireFirstEnv([
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+    ]);
   },
   get supabaseServiceRoleKey() {
-    return requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+    return requireFirstEnv([
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_SECRET_KEY",
+    ]);
   },
   get supabaseJwtSecret() {
-    return requireEnv("SUPABASE_JWT_SECRET");
+    return requireFirstEnv(["SUPABASE_JWT_SECRET"]);
   },
   get globalAdminEmails(): string[] {
     return (process.env.GLOBAL_ADMIN_EMAILS ?? "")

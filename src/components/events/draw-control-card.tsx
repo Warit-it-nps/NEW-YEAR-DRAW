@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -12,6 +13,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Tv,
 } from "lucide-react";
 import { resetEventDrawAction, startEventDrawAction } from "@/actions/draw";
 import type { DrawMode, DrawProgressRow, EventRole, EventStatus } from "@/types/database";
@@ -49,6 +51,10 @@ export function DrawControlCard({
   const [isPending, startTransition] = useTransition();
   const [progress, setProgress] = useState<DrawProgressRow[]>(initialProgress);
   const [refreshingProgress, setRefreshingProgress] = useState(false);
+
+  useEffect(() => {
+    setProgress(initialProgress);
+  }, [initialProgress]);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -220,24 +226,40 @@ export function DrawControlCard({
             )}
 
             {isHost ? (
-              <Button
-                type="button"
-                size="lg"
-                className="w-full sm:w-auto"
-                disabled={isPending || isSuspended || eligibleExchangeCount < 2}
-                onClick={handleStartDraw}
-              >
-                {isPending ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Play className="h-5 w-5" />
-                )}
-                เริ่มการจับสลากทันที ({eligibleExchangeCount} คน)
-              </Button>
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  disabled={isPending || isSuspended || eligibleExchangeCount < 2}
+                  onClick={handleStartDraw}
+                >
+                  {isPending ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Play className="h-5 w-5" />
+                  )}
+                  เริ่มการจับสลากทันที ({eligibleExchangeCount} คน)
+                </Button>
+                <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
+                  <Link href={`/events/${eventId}/stage`}>
+                    <Tv className="h-5 w-5" />
+                    เปิดหน้าจอเวที (Live Stage)
+                  </Link>
+                </Button>
+              </div>
             ) : (
-              <p className="text-xs text-gray-500">
-                รอ Host กดปุ่มเริ่มการจับสลาก (Event Staff สามารถช่วยอนุมัติสมาชิกและเช็กอินของขวัญรอไว้ได้)
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-gray-500">
+                  รอ Host กดปุ่มเริ่มการจับสลาก (Event Staff สามารถเปิดหน้าเวทีรอไว้ได้)
+                </p>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/events/${eventId}/stage`}>
+                    <Tv className="h-4 w-4" />
+                    เปิดหน้าจอเวที
+                  </Link>
+                </Button>
+              </div>
             )}
           </div>
         ) : (
@@ -311,6 +333,13 @@ export function DrawControlCard({
             )}
 
             <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+              <Button size="sm" asChild>
+                <Link href={`/events/${eventId}/stage`}>
+                  <Tv className="h-3.5 w-3.5" />
+                  เปิดหน้าจอเวทีจับทีละคน (Live Stage)
+                </Link>
+              </Button>
+
               <Button
                 type="button"
                 variant="outline"

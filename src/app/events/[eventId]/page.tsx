@@ -17,6 +17,7 @@ import {
 import { requireEventAccess } from "@/lib/auth/guards";
 import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { EventSubnav } from "@/components/events/event-subnav";
+import { EventLiveSync } from "@/components/events/event-live-sync";
 import { InviteShareCard } from "@/components/events/invite-share-card";
 import { MyProfileCard } from "@/components/events/my-profile-card";
 import { DrawControlCard } from "@/components/events/draw-control-card";
@@ -91,12 +92,15 @@ export default async function EventRoomPage({
   return (
     <EventThemeShell theme={event.theme_config}>
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:py-8">
-        <EventSubnav
-          eventId={event.id}
-          role={membership.role}
-          status={event.status}
-          participationType={membership.participation_type}
-        />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <EventSubnav
+            eventId={event.id}
+            role={membership.role}
+            status={event.status}
+            participationType={membership.participation_type}
+          />
+          <EventLiveSync eventId={event.id} />
+        </div>
 
         {query.error === "Forbidden" && (
           <div
@@ -280,16 +284,30 @@ export default async function EventRoomPage({
                   </div>
                 </div>
 
-                {event.status !== "open" &&
-                  membership.participation_type === "exchange" &&
-                  !event.is_suspended && (
-                    <Button size="lg" asChild className="shrink-0">
-                      <Link href={`/events/${event.id}/draw`}>
-                        <Gift className="h-4 w-4" />
-                        ไปหน้าลุ้นผลจับสลาก
-                      </Link>
-                    </Button>
-                  )}
+                {event.status !== "open" && !event.is_suspended && (
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    {isManager && (
+                      <Button size="lg" asChild>
+                        <Link href={`/events/${event.id}/stage`}>
+                          <Sparkles className="h-4 w-4" />
+                          เปิดเวทีจับสลากทีละคน
+                        </Link>
+                      </Button>
+                    )}
+                    {(membership.participation_type === "exchange" || !isManager) && (
+                      <Button
+                        size="lg"
+                        variant={isManager ? "outline" : "default"}
+                        asChild
+                      >
+                        <Link href={`/events/${event.id}/draw`}>
+                          <Gift className="h-4 w-4" />
+                          ไปหน้าลุ้นผลสด
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

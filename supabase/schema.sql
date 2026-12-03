@@ -126,7 +126,7 @@ CREATE TABLE public.events (
   current_round integer NOT NULL DEFAULT 0 CHECK (current_round >= 0),
   is_locked boolean NOT NULL DEFAULT false,
   require_approval boolean NOT NULL DEFAULT false,
-  reveal_giver_on_gift_number boolean NOT NULL DEFAULT false,
+  reveal_giver_on_gift_number boolean NOT NULL DEFAULT true,
   budget_min integer CHECK (budget_min IS NULL OR budget_min >= 0),
   budget_max integer CHECK (budget_max IS NULL OR (budget_min IS NULL OR budget_max >= budget_min)),
   budget_text text CHECK (budget_text IS NULL OR char_length(budget_text) <= 100),
@@ -1106,6 +1106,159 @@ BEGIN
 END;
 $$;
 
+-- 8.11 Host/Staff Live Stage: Reveal ONE participant at a time (Concurreny-Safe)
+CREATE OR REPLACE FUNCTION public.host_reveal_member_draw(
+  p_event_id uuid,
+  p_drawer_member_id uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_event public.events;
+  v_assignment public.draw_assignments;
+  v_drawer public.event_members;
+  v_target public.event_members;
+  v_remaining bigint;
+BEGIN
+  IF public.get_event_role(p_event_id) NOT IN ('host', 'staff') THEN
+    RAISE EXCEPTION 'เฉพาะ Host หรือ Event Staff เท่านั้นที่กดจับสลากบนเวทีได้';
+  END IF;
+
+  SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Event not found';
+  END IF;
+  IF v_event.is_suspended THEN
+    RAISE EXCEPTION 'ห้องนี้ถูกระงับการใช้งาน';
+  END IF;
+  IF v_event.status = 'open' OR v_event.current_round = 0 THEN
+    RAISE EXCEPTION 'กรุณากดเริ่มการจับสลากก่อนเปิดผลบนเวที';
+  END IF;
+
+  IF p_drawer_member_id IS NOT NULL THEN
+    SELECT * INTO v_assignment
+    FROM public.draw_assignments
+    WHERE event_id = p_event_id
+      AND draw_round = v_event.current_round
+      AND drawer_member_id = p_drawer_member_id
+      AND revealed_at IS NULL
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'สมาชิกคนนี้จับสลากไปแล้ว หรือไม่ได้อยู่ในวงจับสลาก';
+    END IF;
+  ELSE
+    SELECT * INTO v_assignment
+    FROM public.draw_assignments
+    WHERE event_id = p_event_id
+      AND draw_round = v_event.current_round
+      AND revealed_at IS NULL
+    ORDER BY extensions.gen_random_bytes(8)
+    LIMIT 1
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'จับสลากครบทุกคนในรอบนี้แล้ว!';
+    END IF;
+  END IF;
+
+  UPDATE public.draw_assignments
+  SET revealed_at = now()
+  WHERE id = v_assignment.id
+  RETURNING * INTO v_assignment;
+
+  SELECT count(*) INTO v_remaining
+  FROM public.draw_assignments
+  WHERE event_id = p_event_id
+    AND draw_round = v_event.current_round
+    AND revealed_at IS NULL;
+
+  IF v_remaining = 0 THEN
+    PERFORM set_config('app.bypass_guard', 'on', true);
+    UPDATE public.events SET status = 'completed'
+    WHERE id = p_event_id AND status = 'drawing';
+  END IF;
+
+  SELECT * INTO v_drawer FROM public.event_members WHERE id = v_assignment.drawer_member_id;
+  SELECT * INTO v_target FROM public.event_members WHERE id = v_assignment.target_member_id;
+
+  RETURN jsonb_build_object(
+    'draw_mode', v_event.draw_mode,
+    'draw_round', v_assignment.draw_round,
+    'revealed_at', v_assignment.revealed_at,
+    'remaining_count', v_remaining,
+    'drawer_member_id', v_drawer.id,
+    'drawer_display_name', v_drawer.display_name,
+    'drawer_avatar_url', v_drawer.avatar_url,
+    'target_member_id', v_target.id,
+    'target_display_name', v_target.display_name,
+    'target_avatar_url', v_target.avatar_url,
+    'target_wish_note', v_target.wish_note,
+    'assigned_gift_number', v_assignment.assigned_gift_number
+  );
+END;
+$$;
+
+-- 8.12 Live Stage Revealed Feed (Returns ONLY already-revealed pairs in current round)
+CREATE OR REPLACE FUNCTION public.get_stage_draw_feed(p_event_id uuid)
+RETURNS TABLE (
+  drawer_member_id uuid,
+  drawer_display_name text,
+  drawer_avatar_url text,
+  target_member_id uuid,
+  target_display_name text,
+  target_avatar_url text,
+  target_wish_note text,
+  assigned_gift_number integer,
+  revealed_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_event public.events;
+  v_role public.event_role;
+BEGIN
+  v_role := public.get_event_role(p_event_id);
+  IF NOT (public.is_global_admin() OR v_role IS NOT NULL) THEN
+    RAISE EXCEPTION 'Permission denied';
+  END IF;
+
+  SELECT * INTO v_event FROM public.events WHERE id = p_event_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  -- In private self_draw mode, only Host/Staff cannot peek either; return empty feed
+  IF COALESCE(v_event.theme_config ->> 'drawModeUi', 'live_stage') = 'self_draw' THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    d.id AS drawer_member_id,
+    d.display_name AS drawer_display_name,
+    d.avatar_url AS drawer_avatar_url,
+    t.id AS target_member_id,
+    t.display_name AS target_display_name,
+    t.avatar_url AS target_avatar_url,
+    t.wish_note AS target_wish_note,
+    da.assigned_gift_number,
+    da.revealed_at
+  FROM public.draw_assignments da
+  JOIN public.event_members d ON d.id = da.drawer_member_id
+  JOIN public.event_members t ON t.id = da.target_member_id
+  WHERE da.event_id = p_event_id
+    AND da.draw_round = v_event.current_round
+    AND da.revealed_at IS NOT NULL
+  ORDER BY da.revealed_at DESC;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.create_event FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_event TO authenticated;
 REVOKE ALL ON FUNCTION public.preview_event_by_code FROM PUBLIC;
@@ -1126,6 +1279,24 @@ REVOKE ALL ON FUNCTION public.admin_set_event_suspension FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_set_event_suspension TO authenticated;
 REVOKE ALL ON FUNCTION public.admin_set_user_ban FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_set_user_ban TO authenticated;
+REVOKE ALL ON FUNCTION public.host_reveal_member_draw FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.host_reveal_member_draw TO authenticated;
+REVOKE ALL ON FUNCTION public.get_stage_draw_feed FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_stage_draw_feed TO authenticated;
+
+-- 8.11 Explicit Table & Schema Privileges (Required on hardened Supabase PG15+ projects)
+-- All authenticated operations remain strictly enforced by RLS + Guard Triggers.
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+GRANT SELECT, UPDATE ON public.users TO authenticated;
+GRANT SELECT ON public.user_accounts TO authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.events TO authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.event_members TO authenticated;
+GRANT SELECT ON public.draw_assignments TO authenticated;
+GRANT SELECT ON public.event_audit_logs TO authenticated;
 
 -- 9. Supabase Storage Bucket & RLS
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

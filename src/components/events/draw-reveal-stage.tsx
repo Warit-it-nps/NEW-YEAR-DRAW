@@ -27,13 +27,14 @@ interface DrawRevealStageProps {
   budgetText: string | null;
   myDisplayName: string;
   myBroughtGiftNumber: number | null;
+  candidateNames: string[];
   theme: ThemeConfig;
   initialRevealedResult: DrawRevealResult | null;
 }
 
 const DRUMROLL_MESSAGES = [
   "กำลังเขย่ากล่องของขวัญ...",
-  "กำลังสุ่มจับคู่แบบไม่ซ้ำตัวเอง...",
+  "กำลังสุ่มรายชื่อแบบไม่ซ้ำตัวเอง...",
   "เตรียมลุ้นผลของคุณ...",
 ];
 
@@ -45,6 +46,7 @@ export function DrawRevealStage({
   budgetText,
   myDisplayName,
   myBroughtGiftNumber,
+  candidateNames,
   theme,
   initialRevealedResult,
 }: DrawRevealStageProps) {
@@ -57,7 +59,7 @@ export function DrawRevealStage({
     Boolean(initialRevealedResult)
   );
   const [drumrollIdx, setDrumrollIdx] = useState(0);
-  const [rollingNumber, setRollingNumber] = useState(1);
+  const [rollingNameIdx, setRollingNameIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -101,15 +103,15 @@ export function DrawRevealStage({
     setStage("revealing");
     setDrumrollIdx(0);
 
-    // Start lively rolling animation
+    // Cycle rapidly through friends' real names during suspense animation
     let tick = 0;
     timerRef.current = setInterval(() => {
       tick += 1;
-      setRollingNumber((prev) => ((prev + 3) % 99) + 1);
+      setRollingNameIdx((prev) => prev + 1);
       if (tick % 6 === 0) {
         setDrumrollIdx((prev) => Math.min(prev + 1, DRUMROLL_MESSAGES.length - 1));
       }
-    }, 110);
+    }, 100);
 
     const minSuspenseMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 300
@@ -146,6 +148,11 @@ export function DrawRevealStage({
     }
   };
 
+  const currentRollingName =
+    candidateNames.length > 0
+      ? candidateNames[rollingNameIdx % candidateNames.length]
+      : "กำลังสุ่มชื่อ...";
+
   return (
     <div className="space-y-5">
       {error && (
@@ -168,7 +175,7 @@ export function DrawRevealStage({
           >
             <Badge className="mb-4 bg-white/20 px-3 py-1 text-white backdrop-blur-xs">
               รอบที่ {drawRound} •{" "}
-              {drawMode === "secret_santa" ? "Secret Santa" : "จับเบอร์ของขวัญ"}
+              {drawMode === "secret_santa" ? "Secret Santa" : "จับของขวัญ"}
             </Badge>
 
             <h2 className="text-2xl font-extrabold sm:text-3xl">{eventTitle}</h2>
@@ -191,8 +198,11 @@ export function DrawRevealStage({
 
             {drawMode === "gift_number" && myBroughtGiftNumber && (
               <p className="mb-5 text-xs font-semibold text-white/95">
-                หมายเลขของขวัญที่คุณนำมา: <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono">#{myBroughtGiftNumber}</span>{" "}
-                (การันตีจับไม่ได้เบอร์ตัวเอง)
+                ของขวัญที่คุณนำมา: หมายเลข{" "}
+                <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono">
+                  #{myBroughtGiftNumber}
+                </span>{" "}
+                (การันตีไม่จับได้ของตัวเอง)
               </p>
             )}
 
@@ -214,7 +224,7 @@ export function DrawRevealStage({
         </Card>
       )}
 
-      {/* Stage 2: Suspense / Drumroll Animation */}
+      {/* Stage 2: Suspense / Rolling Friends' Names Animation */}
       {stage === "revealing" && (
         <Card className="overflow-hidden border-0 shadow-xl">
           <div
@@ -223,27 +233,28 @@ export function DrawRevealStage({
               background: `linear-gradient(145deg, ${theme.primary}, ${theme.secondary})`,
             }}
           >
-            <div className="animate-gift-shake mb-6 flex h-36 w-36 items-center justify-center rounded-3xl border-4 border-white/50 bg-white/25 shadow-2xl">
-              {drawMode === "gift_number" ? (
-                <span className="font-mono text-5xl font-black tracking-tight text-white drop-shadow">
-                  #{String(rollingNumber).padStart(2, "0")}
-                </span>
-              ) : (
-                <Gift className="h-20 w-20 text-white" />
-              )}
+            <div className="animate-gift-shake mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-white/50 bg-white/25 shadow-xl">
+              <Gift className="h-12 w-12 text-white" />
             </div>
 
-            <p className="text-xl font-extrabold tracking-tight sm:text-2xl">
+            {/* Slot-Machine Rolling Name Banner */}
+            <div className="mb-5 w-full max-w-xs rounded-2xl border-2 border-white/50 bg-white/20 px-5 py-3.5 shadow-lg backdrop-blur-sm">
+              <p className="truncate text-2xl font-black tracking-tight text-white drop-shadow">
+                {currentRollingName}
+              </p>
+            </div>
+
+            <p className="text-lg font-extrabold tracking-tight sm:text-xl">
               {DRUMROLL_MESSAGES[drumrollIdx]}
             </p>
-            <p className="mt-2 text-xs opacity-90">
+            <p className="mt-1.5 text-xs opacity-90">
               กรุณารอสักครู่ อย่าปิดหน้าต่างนี้
             </p>
           </div>
         </Card>
       )}
 
-      {/* Stage 3: Revealed Result */}
+      {/* Stage 3: Revealed Result (Name-First for both modes!) */}
       {stage === "revealed" && result && (
         <Card className="animate-pop-in overflow-hidden border-0 shadow-xl">
           <div
@@ -282,18 +293,19 @@ export function DrawRevealStage({
                   แตะเพื่อแสดงผลจับสลาก
                 </Button>
               </div>
-            ) : result.draw_mode === "secret_santa" ? (
-              /* Secret Santa Result */
+            ) : (
               <div className="space-y-5">
                 <p className="text-sm font-semibold text-gray-500">
-                  คุณจับสลากได้ซื้อของขวัญให้...
+                  {result.draw_mode === "secret_santa"
+                    ? "คุณจับสลากได้ซื้อของขวัญให้..."
+                    : "คุณจับสลากได้ของขวัญของ..."}
                 </p>
 
                 <div className="flex flex-col items-center">
                   <Avatar className="h-24 w-24 border-4 border-[var(--event-primary)]/30 shadow-md">
                     <AvatarImage
                       src={result.target_avatar_url ?? undefined}
-                      alt={result.target_display_name ?? "Recipient"}
+                      alt={result.target_display_name ?? "ผู้โชคดี"}
                     />
                     <AvatarFallback className="text-3xl">
                       {(result.target_display_name ?? "?").slice(0, 1).toUpperCase()}
@@ -304,8 +316,18 @@ export function DrawRevealStage({
                     className="mt-4 text-3xl font-black tracking-tight sm:text-4xl"
                     style={{ color: theme.primary }}
                   >
-                    {result.target_display_name}
+                    {result.target_display_name ?? "เพื่อนร่วมห้อง"}
                   </h3>
+
+                  {result.assigned_gift_number && (
+                    <div
+                      className="mt-2.5 inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-sm font-bold text-white shadow-xs"
+                      style={{ backgroundColor: theme.secondary }}
+                    >
+                      <Hash className="h-3.5 w-3.5" />
+                      หมายเลขของขวัญ #{result.assigned_gift_number}
+                    </div>
+                  )}
                 </div>
 
                 {result.target_wish_note ? (
@@ -318,9 +340,19 @@ export function DrawRevealStage({
                       {result.target_wish_note}
                     </p>
                   </div>
-                ) : (
+                ) : result.draw_mode === "secret_santa" ? (
                   <p className="text-xs text-gray-500">
                     (ผู้รับไม่ได้ระบุคำใบ้เพิ่มเติม — เลือกของขวัญสุดเซอร์ไพรส์ได้เลย!)
+                  </p>
+                ) : null}
+
+                {result.my_brought_gift_number && (
+                  <p className="text-xs text-gray-500">
+                    (ของขวัญที่คุณนำมาคือหมายเลข{" "}
+                    <strong className="font-mono text-gray-800">
+                      #{result.my_brought_gift_number}
+                    </strong>{" "}
+                    — ยืนยันไม่ซ้ำของตัวเอง 100%)
                   </p>
                 )}
 
@@ -340,67 +372,6 @@ export function DrawRevealStage({
                   >
                     <EyeOff className="h-4 w-4" />
                     ซ่อนหน้าจอชั่วคราว (กันเพื่อนแอบดู)
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              /* Gift Number Result */
-              <div className="space-y-5">
-                <p className="text-sm font-semibold text-gray-500">
-                  คุณจับสลากได้ของขวัญหมายเลข...
-                </p>
-
-                <div
-                  className="mx-auto flex h-36 w-36 flex-col items-center justify-center rounded-3xl text-white shadow-lg"
-                  style={{
-                    background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
-                  }}
-                >
-                  <Hash className="h-6 w-6 opacity-80" />
-                  <span className="font-mono text-6xl font-black leading-none tracking-tight">
-                    {result.assigned_gift_number}
-                  </span>
-                </div>
-
-                {result.target_display_name && (
-                  <div className="flex flex-col items-center gap-1.5">
-                    <p className="text-xs text-gray-500">เจ้าของของขวัญชิ้นนี้คือ</p>
-                    <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-4 py-1.5">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage
-                          src={result.target_avatar_url ?? undefined}
-                          alt={result.target_display_name}
-                        />
-                        <AvatarFallback>
-                          {result.target_display_name.slice(0, 1).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-sm font-bold text-gray-900">
-                        {result.target_display_name}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {result.my_brought_gift_number && (
-                  <p className="text-xs text-gray-500">
-                    (ของขวัญที่คุณนำมาคือหมายเลข{" "}
-                    <strong className="font-mono text-gray-800">
-                      #{result.my_brought_gift_number}
-                    </strong>{" "}
-                    — ยืนยันไม่ซ้ำของตัวเอง 100%)
-                  </p>
-                )}
-
-                <div className="pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPrivacyHidden(true)}
-                  >
-                    <EyeOff className="h-4 w-4" />
-                    ซ่อนหน้าจอชั่วคราว
                   </Button>
                 </div>
               </div>

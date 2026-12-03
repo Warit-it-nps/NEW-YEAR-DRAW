@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -37,6 +37,11 @@ export function InviteShareCard({
   const router = useRouter();
   const [roomCode, setRoomCode] = useState(initialRoomCode);
   const [isLocked, setIsLocked] = useState(initialIsLocked);
+
+  useEffect(() => {
+    setRoomCode(initialRoomCode);
+    setIsLocked(initialIsLocked);
+  }, [initialRoomCode, initialIsLocked]);
   const [copiedTarget, setCopiedTarget] = useState<"code" | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
