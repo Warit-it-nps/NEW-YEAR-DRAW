@@ -35,10 +35,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RoomQrCode } from "@/components/events/room-qr-code";
 
 interface LiveStageBoardProps {
   eventId: string;
   eventTitle: string;
+  roomCode: string;
+  isLocked: boolean;
+  appUrl: string;
   eventStatus: EventStatus;
   drawMode: DrawMode;
   currentRound: number;
@@ -54,6 +58,9 @@ interface LiveStageBoardProps {
 export function LiveStageBoard({
   eventId,
   eventTitle,
+  roomCode,
+  isLocked,
+  appUrl,
   eventStatus,
   drawMode,
   currentRound,
@@ -108,17 +115,27 @@ export function LiveStageBoard({
     [exchangeMembers, revealedDrawerIds]
   );
 
-  // Clear selected drawer if they were already drawn
+  // Relay Chain: A -> C means C is automatically the next drawer!
+  const chainNextDrawer = useMemo(() => {
+    const latest = revealedFeed[0];
+    if (!latest) return null;
+    return waitingMembers.find((m) => m.id === latest.target_member_id) ?? null;
+  }, [revealedFeed, waitingMembers]);
+
+  // Clear manual override if they were already drawn
   useEffect(() => {
     if (selectedDrawerId && revealedDrawerIds.has(selectedDrawerId)) {
       setSelectedDrawerId(null);
     }
   }, [selectedDrawerId, revealedDrawerIds]);
 
-  const selectedDrawer = useMemo(
+  const manualDrawer = useMemo(
     () => waitingMembers.find((m) => m.id === selectedDrawerId) ?? null,
     [waitingMembers, selectedDrawerId]
   );
+
+  // Active drawer is manual override if chosen, otherwise Relay Chain next drawer (C after A -> C)
+  const effectiveNextDrawer = manualDrawer ?? chainNextDrawer;
 
   const getAudioCtx = useCallback(() => {
     if (!soundEnabled || typeof window === "undefined") return null;
@@ -187,19 +204,21 @@ export function LiveStageBoard({
 
     const allNames = exchangeMembers.map((m) => m.display_name);
     const waitingNames = waitingMembers.map((m) => m.display_name);
-    const lockedDrawerName = selectedDrawer?.display_name ?? null;
+    const lockedDrawerName = effectiveNextDrawer?.display_name ?? null;
+    const candidateTargetNames = allNames.filter((n) => n !== lockedDrawerName);
 
     let tick = 0;
     setRollingDrawerName(lockedDrawerName ?? waitingNames[0] ?? "กำลังสุ่ม...");
-    setRollingTargetName(allNames[0] ?? "กำลังสุ่ม...");
+    setRollingTargetName(candidateTargetNames[0] ?? allNames[0] ?? "กำลังสุ่ม...");
 
     rollIntervalRef.current = setInterval(() => {
       tick += 1;
       if (!lockedDrawerName && waitingNames.length > 0) {
         setRollingDrawerName(waitingNames[tick % waitingNames.length]);
       }
-      if (allNames.length > 0) {
-        setRollingTargetName(allNames[(tick * 3 + 1) % allNames.length]);
+      const pool = candidateTargetNames.length > 0 ? candidateTargetNames : allNames;
+      if (pool.length > 0) {
+        setRollingTargetName(pool[(tick * 3 + 1) % pool.length]);
       }
       playTick(tick);
     }, 95);
@@ -214,7 +233,7 @@ export function LiveStageBoard({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            drawerMemberId: selectedDrawer?.id ?? null,
+            drawerMemberId: effectiveNextDrawer?.id ?? null,
           }),
         }).then(async (res) => {
           const json = (await res.json()) as {
@@ -267,7 +286,7 @@ export function LiveStageBoard({
     playFanfare,
     playTick,
     router,
-    selectedDrawer,
+    effectiveNextDrawer,
     stagePhase,
     waitingMembers,
   ]);
@@ -464,8 +483,20 @@ export function LiveStageBoard({
               ผู้ร่วมสนุกพร้อมแล้ว {exchangeMembers.length} คน!
             </h2>
             <p className="mt-2 text-sm opacity-95">
-              เมื่อเพื่อนเข้าห้องครบแล้ว กดปุ่มด้านล่างเพื่อเปิดวงและเริ่มจับสลากทีละคนบนหน้าจอนี้ได้เลย
+              ให้เพื่อนสแกน QR Code เข้าห้องได้เลย — รายชื่อจะเด้งขึ้นหน้าจออัตโนมัติ!
             </p>
+
+            {!isLocked && (
+              <div className="mt-6 flex justify-center">
+                <RoomQrCode
+                  roomCode={roomCode}
+                  eventTitle={eventTitle}
+                  appUrl={appUrl}
+                  size={196}
+                  variant="stage"
+                />
+              </div>
+            )}
 
             {/* Live Participants Avatar Cloud */}
             <div className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2.5">
@@ -637,29 +668,41 @@ export function LiveStageBoard({
                       </div>
                     )}
 
-                    {/* Next Action Button */}
+                    {/* Next Action Button (Relay Chain A -> C -> D -> ... -> A) */}
                     {waitingMembers.length > 0 && !isSuspended && (
-                      <div className="pt-2">
-                        <Button
-                          type="button"
-                          size="lg"
-                          onClick={handleDrawNext}
-                          className="h-14 rounded-2xl bg-white px-8 text-lg font-extrabold text-gray-900 shadow-xl hover:bg-gray-50"
-                        >
-                          {selectedDrawer ? (
-                            <>
-                              <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
-                              จับสลากให้ &ldquo;{selectedDrawer.display_name}&rdquo; เลย!
-                            </>
-                          ) : (
-                            <>
-                              <Dices className="h-5 w-5" style={{ color: theme.primary }} />
-                              สุ่มจับสลากคนถัดไป (เหลือ {waitingMembers.length} คน)
-                            </>
-                          )}
-                        </Button>
-                        <p className="mt-2 text-xs opacity-85">
-                          เคล็ดลับ: กด <kbd className="rounded bg-black/25 px-1.5 py-0.5 font-mono">Spacebar</kbd> บนคีย์บอร์ด หรือคลิกเลือกชื่อคิวด้านล่างได้
+                      <div className="space-y-2.5 pt-2">
+                        {effectiveNextDrawer && (
+                          <div className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-1.5 text-sm font-bold text-yellow-200 backdrop-blur-xs">
+                            <span>👉 คิวคนจับถัดไป:</span>
+                            <span className="text-white underline decoration-yellow-300 underline-offset-4">
+                              {effectiveNextDrawer.display_name}
+                            </span>
+                          </div>
+                        )}
+                        <div>
+                          <Button
+                            type="button"
+                            size="lg"
+                            onClick={handleDrawNext}
+                            className="h-14 rounded-2xl bg-white px-8 text-lg font-extrabold text-gray-900 shadow-xl hover:bg-gray-50"
+                          >
+                            {effectiveNextDrawer ? (
+                              <>
+                                <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
+                                จับสลากให้ &ldquo;{effectiveNextDrawer.display_name}&rdquo; ต่อเลย!
+                              </>
+                            ) : (
+                              <>
+                                <Dices className="h-5 w-5" style={{ color: theme.primary }} />
+                                สุ่มจับสลากคนถัดไป (เหลือ {waitingMembers.length} คน)
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                        <p className="text-xs opacity-85">
+                          วนคิวอัตโนมัติตามคนที่ถูกจับได้ (A → C → D → ... → A) • กด{" "}
+                          <kbd className="rounded bg-black/25 px-1.5 py-0.5 font-mono">Spacebar</kbd>{" "}
+                          เพื่อจับต่อได้ทันที
                         </p>
                       </div>
                     )}
@@ -672,12 +715,12 @@ export function LiveStageBoard({
                     </div>
                     <div>
                       <h2 className="text-3xl font-black sm:text-4xl">
-                        {selectedDrawer
-                          ? `คิวของ: ${selectedDrawer.display_name}`
+                        {effectiveNextDrawer
+                          ? `คิวเปิดวง: ${effectiveNextDrawer.display_name}`
                           : "พร้อมจับสลากคนแรกแล้ว!"}
                       </h2>
                       <p className="mt-2 text-sm opacity-90">
-                        เลือกชื่อคนจับด้านล่าง หรือกดปุ่มเพื่อสุ่มคิวและจับสลากทีละคน
+                        เลือกคนเริ่มเปิดวงด้านล่าง หรือกดสุ่มคนแรก แล้วระบบจะวนต่อคิว (A → C → D → ...) อัตโนมัติ!
                       </p>
                     </div>
                     <Button
@@ -688,9 +731,9 @@ export function LiveStageBoard({
                       className="h-14 rounded-2xl bg-white px-8 text-lg font-extrabold text-gray-900 shadow-xl hover:bg-gray-50"
                     >
                       <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
-                      {selectedDrawer
-                        ? `จับสลากให้ "${selectedDrawer.display_name}" เลย!`
-                        : "🎲 สุ่มคิว + จับสลากคนแรก!"}
+                      {effectiveNextDrawer
+                        ? `เริ่มจับสลากให้ "${effectiveNextDrawer.display_name}" เลย!`
+                        : "🎲 สุ่มคนเปิดวงคนแรก!"}
                     </Button>
                   </div>
                 )}
@@ -704,7 +747,7 @@ export function LiveStageBoard({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle className="flex items-center gap-2 text-sm">
                       <Users className="h-4 w-4" style={{ color: theme.primary }} />
-                      รอจับสลาก ({waitingMembers.length} คน) — คลิกเลือกชื่อเพื่อเรียกคิว หรือปล่อยว่างเพื่อสุ่ม
+                      รอจับสลาก ({waitingMembers.length} คน) — ระบบวนคิวอัตโนมัติ (หรือคลิกชื่อเพื่อเปลี่ยนคิว)
                     </CardTitle>
                     {selectedDrawerId && (
                       <Button
@@ -714,7 +757,7 @@ export function LiveStageBoard({
                         className="h-7 text-xs"
                         onClick={() => setSelectedDrawerId(null)}
                       >
-                        กลับไปโหมดสุ่มคิวอัตโนมัติ
+                        กลับไปคิววนอัตโนมัติ
                       </Button>
                     )}
                   </div>
@@ -722,7 +765,8 @@ export function LiveStageBoard({
                 <CardContent>
                   <div className="flex flex-wrap gap-2">
                     {waitingMembers.map((m) => {
-                      const active = selectedDrawerId === m.id;
+                      const isNext = effectiveNextDrawer?.id === m.id;
+                      const isChain = chainNextDrawer?.id === m.id;
                       return (
                         <button
                           key={m.id}
@@ -732,7 +776,7 @@ export function LiveStageBoard({
                             setSelectedDrawerId((prev) => (prev === m.id ? null : m.id))
                           }
                           className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-3 py-1.5 text-sm font-bold transition-all ${
-                            active
+                            isNext
                               ? "border-[var(--event-primary)] bg-[var(--event-primary)] text-white shadow-sm"
                               : "border-gray-200 bg-white text-gray-800 hover:border-gray-300"
                           }`}
@@ -744,6 +788,11 @@ export function LiveStageBoard({
                             </AvatarFallback>
                           </Avatar>
                           {m.display_name}
+                          {isChain && (
+                            <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-extrabold">
+                              คิวถัดไป
+                            </span>
+                          )}
                         </button>
                       );
                     })}

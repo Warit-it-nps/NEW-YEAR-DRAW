@@ -112,6 +112,7 @@ export default async function ManageEventPage({
 
         <InviteShareCard
           eventId={event.id}
+          eventTitle={event.title}
           initialRoomCode={event.room_code}
           initialIsLocked={event.is_locked}
           appUrl={appUrl}

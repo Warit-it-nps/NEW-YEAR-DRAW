@@ -18,9 +18,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { RoomQrCode } from "@/components/events/room-qr-code";
 
 interface InviteShareCardProps {
   eventId: string;
+  eventTitle?: string;
   initialRoomCode: string;
   initialIsLocked: boolean;
   appUrl: string;
@@ -29,6 +31,7 @@ interface InviteShareCardProps {
 
 export function InviteShareCard({
   eventId,
+  eventTitle,
   initialRoomCode,
   initialIsLocked,
   appUrl,
@@ -184,6 +187,13 @@ export function InviteShareCard({
             </Button>
           </div>
         </div>
+
+        <RoomQrCode
+          roomCode={roomCode}
+          eventTitle={eventTitle}
+          appUrl={appUrl}
+          variant="card"
+        />
 
         {canManageLockAndCode && (
           <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">

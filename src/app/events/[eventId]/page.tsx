@@ -331,6 +331,7 @@ export default async function EventRoomPage({
             {isManager && !event.is_suspended && (
               <InviteShareCard
                 eventId={event.id}
+                eventTitle={event.title}
                 initialRoomCode={event.room_code}
                 initialIsLocked={event.is_locked}
                 appUrl={appUrl}

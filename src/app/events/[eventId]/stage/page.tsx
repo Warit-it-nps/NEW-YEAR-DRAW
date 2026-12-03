@@ -37,6 +37,11 @@ export default async function EventLiveStagePage({
     initialRevealedFeed = (feedRaw ?? []) as StageRevealItem[];
   }
 
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.AUTH_URL ??
+    "http://localhost:3000";
+
   return (
     <EventThemeShell theme={theme}>
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:py-6">
@@ -53,6 +58,9 @@ export default async function EventLiveStagePage({
         <LiveStageBoard
           eventId={event.id}
           eventTitle={event.title}
+          roomCode={event.room_code}
+          isLocked={event.is_locked}
+          appUrl={appUrl}
           eventStatus={event.status}
           drawMode={event.draw_mode}
           currentRound={event.current_round}

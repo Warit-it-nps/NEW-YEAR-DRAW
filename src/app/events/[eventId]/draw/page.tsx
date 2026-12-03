@@ -69,6 +69,9 @@ export default async function EventDrawPage({
   const myStageResult =
     stageFeed.find((item) => item.drawer_member_id === membership.id) ?? null;
   const latestStageReveal = stageFeed[0] ?? null;
+  const isMyTurnNext =
+    !myStageResult &&
+    Boolean(latestStageReveal && latestStageReveal.target_member_id === membership.id);
 
   // Individual Self-Draw result (only used when Host chose self_draw mode)
   let initialRevealedResult: DrawRevealResult | null = null;
@@ -292,13 +295,25 @@ export default async function EventDrawPage({
                         </p>
                       )}
                     </div>
+                  ) : isMyTurnNext ? (
+                    <div className="flex items-center gap-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-900">
+                      <Sparkles className="h-6 w-6 shrink-0 text-rose-600" />
+                      <div>
+                        <p className="text-base font-extrabold text-rose-700">
+                          🔥 ถึงคิวคุณเป็นคนจับสลากถัดไปแล้ว!
+                        </p>
+                        <p className="text-xs text-rose-700/80">
+                          {latestStageReveal?.drawer_display_name} เพิ่งจับได้คุณ — เตรียมขึ้นเวทีรับของขวัญและจับสลากต่อได้เลย!
+                        </p>
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex items-center gap-3 text-sm text-gray-700">
                       <Clock className="h-5 w-5 shrink-0 text-amber-600" />
                       <div>
                         <p className="font-bold text-gray-900">ยังไม่ถึงคิวของคุณ — เตรียมลุ้นได้เลย!</p>
                         <p className="text-xs text-gray-500">
-                          เมื่อผู้จัดงานจับสลากถึงคิวคุณ ผลลัพธ์จะปรากฏที่นี่อัตโนมัติ
+                          เมื่อมีคนจับได้ชื่อคุณ คุณจะเป็นคนจับสลากคิวถัดไปอัตโนมัติ!
                         </p>
                       </div>
                     </div>

@@ -1118,6 +1118,7 @@ SET search_path = public, extensions
 AS $$
 DECLARE
   v_event public.events;
+  v_last_target_id uuid;
   v_assignment public.draw_assignments;
   v_drawer public.event_members;
   v_target public.event_members;
@@ -1151,16 +1152,38 @@ BEGIN
       RAISE EXCEPTION 'สมาชิกคนนี้จับสลากไปแล้ว หรือไม่ได้อยู่ในวงจับสลาก';
     END IF;
   ELSE
-    SELECT * INTO v_assignment
+    -- Relay Chain Mode (A -> C, next drawer is C -> D, ... closing back to A via Sattolo single cycle!)
+    SELECT target_member_id INTO v_last_target_id
     FROM public.draw_assignments
     WHERE event_id = p_event_id
       AND draw_round = v_event.current_round
-      AND revealed_at IS NULL
-    ORDER BY extensions.gen_random_bytes(8)
-    LIMIT 1
-    FOR UPDATE;
+      AND revealed_at IS NOT NULL
+    ORDER BY revealed_at DESC
+    LIMIT 1;
 
-    IF NOT FOUND THEN
+    IF v_last_target_id IS NOT NULL THEN
+      SELECT * INTO v_assignment
+      FROM public.draw_assignments
+      WHERE event_id = p_event_id
+        AND draw_round = v_event.current_round
+        AND drawer_member_id = v_last_target_id
+        AND revealed_at IS NULL
+      FOR UPDATE;
+    END IF;
+
+    -- First draw of round (or fallback if Host previously overrode order): pick random unrevealed
+    IF v_assignment.id IS NULL THEN
+      SELECT * INTO v_assignment
+      FROM public.draw_assignments
+      WHERE event_id = p_event_id
+        AND draw_round = v_event.current_round
+        AND revealed_at IS NULL
+      ORDER BY extensions.gen_random_bytes(8)
+      LIMIT 1
+      FOR UPDATE;
+    END IF;
+
+    IF NOT FOUND OR v_assignment.id IS NULL THEN
       RAISE EXCEPTION 'จับสลากครบทุกคนในรอบนี้แล้ว!';
     END IF;
   END IF;
