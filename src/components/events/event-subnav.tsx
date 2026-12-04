@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Gift, Home, Settings, Tv, Users } from "lucide-react";
-import type { EventRole, EventStatus, ParticipationType } from "@/types/database";
+import type {
+  DrawExperience,
+  EventRole,
+  EventStatus,
+  ParticipationType,
+} from "@/types/database";
 
 interface EventSubnavProps {
   eventId: string;
   role: EventRole;
   status: EventStatus;
   participationType: ParticipationType;
+  drawModeUi?: DrawExperience;
 }
 
 export function EventSubnav({
@@ -17,6 +23,7 @@ export function EventSubnav({
   role,
   status,
   participationType,
+  drawModeUi = "live_stage",
 }: EventSubnavProps) {
   const pathname = usePathname();
   const base = `/events/${eventId}`;
@@ -28,7 +35,7 @@ export function EventSubnav({
       href: `${base}/stage`,
       label: "เวทีจับสลาก",
       icon: Tv,
-      show: isManager,
+      show: isManager && drawModeUi !== "self_draw",
     },
     {
       href: `${base}/draw`,

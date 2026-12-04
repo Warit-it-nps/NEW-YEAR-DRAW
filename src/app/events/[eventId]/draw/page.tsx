@@ -6,6 +6,7 @@ import {
   Clock,
   Gift,
   Hash,
+  Lock,
   PartyPopper,
   Sparkles,
   Tv,
@@ -79,6 +80,7 @@ export default async function EventDrawPage({
     !isLiveStageMode &&
     !event.is_suspended &&
     event.status !== "open" &&
+    event.self_reveal_open &&
     event.current_round > 0 &&
     membership.status === "approved" &&
     membership.participation_type === "exchange"
@@ -121,6 +123,7 @@ export default async function EventDrawPage({
             role={membership.role}
             status={event.status}
             participationType={membership.participation_type}
+            drawModeUi={theme.drawModeUi}
           />
           <EventLiveSync eventId={event.id} intervalMs={2500} />
         </div>
@@ -381,6 +384,26 @@ export default async function EventDrawPage({
               </h1>
               <p className="mt-1.5 max-w-sm text-sm text-gray-600">
                 สถานะของคุณไม่ได้รวมอยู่ในวงจับสลากของห้องนี้ สามารถกลับไปดูกติกาและร่วมสนุกที่หน้าห้องหลักได้เลยครับ
+              </p>
+              <Button variant="outline" asChild className="mt-5">
+                <Link href={`/events/${event.id}`}>← กลับหน้าห้อง</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : !event.self_reveal_open && !initialRevealedResult ? (
+          <Card>
+            <CardContent className="flex flex-col items-center py-12 text-center">
+              <div
+                className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl text-white"
+                style={{ backgroundColor: theme.primary }}
+              >
+                <Lock className="h-7 w-7" />
+              </div>
+              <h1 className="text-lg font-bold text-gray-900">
+                จับสลากเรียบร้อยแล้ว — รอผู้จัดงานกดเปิดชื่อ
+              </h1>
+              <p className="mt-1.5 max-w-sm text-sm text-gray-600">
+                หน้านี้จะเปิดให้กดดูผลอัตโนมัติทันทีที่ผู้จัดงานกดเปิดชื่อ
               </p>
               <Button variant="outline" asChild className="mt-5">
                 <Link href={`/events/${event.id}`}>← กลับหน้าห้อง</Link>

@@ -57,7 +57,11 @@ export async function POST(
   });
 
   if (error || !data) {
-    const status = error?.message.includes("เฉพาะ Host") ? 403 : 400;
+    const status =
+      error?.message.includes("เฉพาะ Host") ||
+      error?.message.includes("โหมดต่างคนต่างกด")
+        ? 403
+        : 400;
     return NextResponse.json(
       { error: error?.message ?? "ไม่สามารถเปิดผลบนเวทีได้" },
       { status }

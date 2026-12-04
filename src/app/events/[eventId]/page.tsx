@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { requireEventAccess } from "@/lib/auth/guards";
+import { normalizeThemeConfig } from "@/lib/theme";
 import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { EventSubnav } from "@/components/events/event-subnav";
 import { EventLiveSync } from "@/components/events/event-live-sync";
@@ -37,6 +38,9 @@ export default async function EventRoomPage({
   const { eventId } = await params;
   const query = await searchParams;
   const { event, membership, supabase } = await requireEventAccess(eventId);
+  const theme = normalizeThemeConfig(event.theme_config);
+  const drawModeUi = theme.drawModeUi ?? "live_stage";
+  const isSelfDraw = drawModeUi === "self_draw";
 
   const isManager =
     membership.status === "approved" &&
@@ -98,6 +102,7 @@ export default async function EventRoomPage({
             role={membership.role}
             status={event.status}
             participationType={membership.participation_type}
+            drawModeUi={drawModeUi}
           />
           <EventLiveSync eventId={event.id} />
         </div>
@@ -270,6 +275,8 @@ export default async function EventRoomPage({
                     <h2 className="text-base font-bold text-gray-900">
                       {event.status === "open"
                         ? "รอเริ่มจับสลาก"
+                        : isSelfDraw && !event.self_reveal_open
+                        ? "จับสลากแล้ว — รอผู้จัดงานเปิดชื่อ"
                         : event.status === "drawing"
                         ? "กำลังจับสลาก!"
                         : "จับสลากครบทุกคนแล้ว!"}
@@ -279,6 +286,8 @@ export default async function EventRoomPage({
                         ? "ร่วมงานอย่างเดียว (ไม่จับสลาก)"
                         : event.status === "open"
                         ? `ผู้ร่วมจับของขวัญ ${exchangeCount} คน`
+                        : isSelfDraw && !event.self_reveal_open
+                        ? "เมื่อผู้จัดงานกดเปิดชื่อ คุณจะสามารถกดดูผลได้ทันที"
                         : "กดเข้าหน้าลุ้นผลได้เลย"}
                     </p>
                   </div>
@@ -286,7 +295,7 @@ export default async function EventRoomPage({
 
                 {event.status !== "open" && !event.is_suspended && (
                   <div className="flex flex-wrap gap-2 shrink-0">
-                    {isManager && (
+                    {isManager && !isSelfDraw && (
                       <Button size="lg" asChild>
                         <Link href={`/events/${event.id}/stage`}>
                           <Sparkles className="h-4 w-4" />
@@ -294,15 +303,15 @@ export default async function EventRoomPage({
                         </Link>
                       </Button>
                     )}
-                    {(membership.participation_type === "exchange" || !isManager) && (
+                    {(membership.participation_type === "exchange" || (!isManager && !isSelfDraw)) && (
                       <Button
                         size="lg"
-                        variant={isManager ? "outline" : "default"}
+                        variant={isManager && !isSelfDraw ? "outline" : "default"}
                         asChild
                       >
                         <Link href={`/events/${event.id}/draw`}>
                           <Gift className="h-4 w-4" />
-                          หน้าลุ้นผล
+                          {isSelfDraw && !event.self_reveal_open ? "รอเปิดชื่อ" : "หน้าลุ้นผล"}
                         </Link>
                       </Button>
                     )}
@@ -317,6 +326,8 @@ export default async function EventRoomPage({
                 eventId={event.id}
                 eventStatus={event.status}
                 drawMode={event.draw_mode}
+                drawModeUi={drawModeUi}
+                selfRevealOpen={event.self_reveal_open}
                 currentRound={event.current_round}
                 isSuspended={event.is_suspended}
                 callerRole={membership.role}

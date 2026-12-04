@@ -56,6 +56,7 @@ export interface DbEvent {
   status: EventStatus;
   current_round: number;
   is_locked: boolean;
+  self_reveal_open: boolean;
   require_approval: boolean;
   reveal_giver_on_gift_number: boolean;
   budget_min: number | null;

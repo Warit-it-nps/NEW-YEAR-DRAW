@@ -32,7 +32,9 @@ export async function GET(
   const [eventRes, membersRes] = await Promise.all([
     supabase
       .from("events")
-      .select("status, current_round, is_locked, is_suspended, room_code, updated_at")
+      .select(
+        "status, current_round, is_locked, self_reveal_open, is_suspended, room_code, updated_at"
+      )
       .eq("id", eventId)
       .maybeSingle(),
     supabase
@@ -84,6 +86,7 @@ export async function GET(
     ev.status,
     ev.current_round,
     ev.is_locked ? 1 : 0,
+    ev.self_reveal_open ? 1 : 0,
     ev.is_suspended ? 1 : 0,
     ev.room_code,
     ev.updated_at,

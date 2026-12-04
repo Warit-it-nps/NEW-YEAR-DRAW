@@ -8,14 +8,26 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Lock,
+  LockOpen,
   Play,
   RefreshCw,
   RotateCcw,
   Sparkles,
   Tv,
 } from "lucide-react";
-import { resetEventDrawAction, startEventDrawAction } from "@/actions/draw";
-import type { DrawMode, DrawProgressRow, EventRole, EventStatus } from "@/types/database";
+import {
+  resetEventDrawAction,
+  setSelfRevealOpenAction,
+  startEventDrawAction,
+} from "@/actions/draw";
+import type {
+  DrawExperience,
+  DrawMode,
+  DrawProgressRow,
+  EventRole,
+  EventStatus,
+} from "@/types/database";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +37,8 @@ interface DrawControlCardProps {
   eventId: string;
   eventStatus: EventStatus;
   drawMode: DrawMode;
+  drawModeUi: DrawExperience;
+  selfRevealOpen: boolean;
   currentRound: number;
   isSuspended: boolean;
   callerRole: EventRole;
@@ -38,6 +52,8 @@ export function DrawControlCard({
   eventId,
   eventStatus,
   drawMode,
+  drawModeUi,
+  selfRevealOpen,
   currentRound,
   isSuspended,
   callerRole,
@@ -49,11 +65,18 @@ export function DrawControlCard({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [progress, setProgress] = useState<DrawProgressRow[]>(initialProgress);
+  const [isRevealOpen, setIsRevealOpen] = useState(selfRevealOpen);
   const [refreshingProgress, setRefreshingProgress] = useState(false);
 
   useEffect(() => {
     setProgress(initialProgress);
   }, [initialProgress]);
+
+  useEffect(() => {
+    setIsRevealOpen(selfRevealOpen);
+  }, [selfRevealOpen]);
+
+  const isSelfDraw = drawModeUi === "self_draw";
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -105,10 +128,32 @@ export function DrawControlCard({
       }
       setFeedback({
         type: "ok",
-        text: `เริ่มจับสลากรอบที่ ${res.data.round} สำเร็จ (${res.data.participants_count} คน)! สมาชิกสามารถกดเปิดผลได้ทันที`,
+        text: isSelfDraw
+          ? `จับสลากเรียบร้อยแล้ว (${res.data.participants_count} คน) — กดปุ่ม "เปิดชื่อให้ทุกคนดูผล" เมื่อพร้อมได้เลย`
+          : `เริ่มจับสลากรอบที่ ${res.data.round} สำเร็จ (${res.data.participants_count} คน)!`,
       });
+      setIsRevealOpen(false);
       router.refresh();
       await handleRefreshProgress();
+    });
+  };
+
+  const handleToggleSelfReveal = (nextOpen: boolean) => {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await setSelfRevealOpenAction(eventId, nextOpen);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error ?? "ดำเนินการไม่สำเร็จ" });
+        return;
+      }
+      setIsRevealOpen(nextOpen);
+      setFeedback({
+        type: "ok",
+        text: nextOpen
+          ? "เปิดให้ทุกคนกดดูชื่อที่จับได้แล้ว!"
+          : "ปิดการดูชื่อชั่วคราวแล้ว",
+      });
+      router.refresh();
     });
   };
 
@@ -216,25 +261,74 @@ export function DrawControlCard({
                   )}
                   เริ่มจับสลาก ({eligibleExchangeCount} คน)
                 </Button>
-                <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
-                  <Link href={`/events/${eventId}/stage`}>
-                    <Tv className="h-5 w-5" />
-                    เปิดเวทีจับสลาก
-                  </Link>
-                </Button>
+                {!isSelfDraw && (
+                  <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
+                    <Link href={`/events/${eventId}/stage`}>
+                      <Tv className="h-5 w-5" />
+                      เปิดเวทีจับสลาก
+                    </Link>
+                  </Button>
+                )}
               </div>
-            ) : (
+            ) : !isSelfDraw ? (
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/events/${eventId}/stage`}>
                   <Tv className="h-4 w-4" />
                   เปิดเวทีจับสลาก
                 </Link>
               </Button>
-            )}
+            ) : null}
           </div>
         ) : (
           /* Drawing / Completed Progress Tracker */
           <div className="space-y-4">
+            {/* Self-Draw Host Reveal Gate */}
+            {isSelfDraw && (
+              <div
+                className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+                  isRevealOpen
+                    ? "border-emerald-200 bg-emerald-50/70"
+                    : "border-amber-200 bg-amber-50/80"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 text-sm font-bold">
+                  {isRevealOpen ? (
+                    <>
+                      <LockOpen className="h-5 w-5 shrink-0 text-emerald-600" />
+                      <span className="text-emerald-900">เปิดให้สมาชิกกดดูชื่อได้แล้ว</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-5 w-5 shrink-0 text-amber-700" />
+                      <span className="text-amber-900">
+                        จับคู่แล้ว — ยังปิดผลอยู่ (สมาชิกยังดูชื่อไม่ได้)
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {isHost && !isSuspended && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isRevealOpen ? "outline" : "default"}
+                    disabled={isPending}
+                    onClick={() => handleToggleSelfReveal(!isRevealOpen)}
+                    className="shrink-0"
+                  >
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : isRevealOpen ? (
+                      <Lock className="h-4 w-4" />
+                    ) : (
+                      <LockOpen className="h-4 w-4" />
+                    )}
+                    {isRevealOpen ? "ปิดการดูชื่อชั่วคราว" : "เปิดชื่อให้ทุกคนดูผล"}
+                  </Button>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold text-gray-800">
@@ -299,12 +393,14 @@ export function DrawControlCard({
             )}
 
             <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-              <Button size="sm" asChild>
-                <Link href={`/events/${eventId}/stage`}>
-                  <Tv className="h-3.5 w-3.5" />
-                  เปิดเวทีจับสลาก
-                </Link>
-              </Button>
+              {!isSelfDraw && (
+                <Button size="sm" asChild>
+                  <Link href={`/events/${eventId}/stage`}>
+                    <Tv className="h-3.5 w-3.5" />
+                    เปิดเวทีจับสลาก
+                  </Link>
+                </Button>
+              )}
 
               <Button
                 type="button"

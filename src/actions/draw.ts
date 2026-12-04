@@ -77,3 +77,34 @@ export async function resetEventDrawAction(
 
   return { ok: true };
 }
+
+/**
+ * Host-only Server Action: opens or closes individual result reveal in `self_draw` mode.
+ */
+export async function setSelfRevealOpenAction(
+  eventId: string,
+  open: boolean
+): Promise<ActionResult<{ open: boolean }>> {
+  if (!uuidSchema.safeParse(eventId).success) {
+    return { ok: false, error: "รหัสห้องไม่ถูกต้อง" };
+  }
+
+  const { supabase } = await requireAuth(`/events/${eventId}`);
+  const { data, error } = await supabase.rpc("host_set_self_reveal_open", {
+    p_event_id: eventId,
+    p_open: open,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: error.message ?? "ไม่สามารถเปลี่ยนสถานะการเปิดชื่อได้",
+    };
+  }
+
+  revalidatePath(`/events/${eventId}`);
+  revalidatePath(`/events/${eventId}/manage`);
+  revalidatePath(`/events/${eventId}/draw`);
+
+  return { ok: true, data: { open: Boolean(data) } };
+}

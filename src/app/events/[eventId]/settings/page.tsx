@@ -1,5 +1,6 @@
 import { AlertTriangle, Settings } from "lucide-react";
 import { requireEventAccess } from "@/lib/auth/guards";
+import { normalizeThemeConfig } from "@/lib/theme";
 import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { EventSubnav } from "@/components/events/event-subnav";
 import { EventSettingsPanel } from "@/components/events/event-settings-panel";
@@ -15,6 +16,8 @@ export default async function EventSettingsPage({
   const { event, membership, supabase } = await requireEventAccess(eventId, [
     "host",
   ]);
+  const theme = normalizeThemeConfig(event.theme_config);
+  const drawModeUi = theme.drawModeUi ?? "live_stage";
 
   const { data: staffRaw } = await supabase
     .from("event_members")
@@ -34,6 +37,7 @@ export default async function EventSettingsPage({
           role={membership.role}
           status={event.status}
           participationType={membership.participation_type}
+          drawModeUi={drawModeUi}
         />
 
         <div>

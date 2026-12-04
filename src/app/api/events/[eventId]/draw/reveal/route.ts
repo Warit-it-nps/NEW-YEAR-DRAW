@@ -31,10 +31,10 @@ export async function POST(
     session.user.globalRole
   );
 
-  // Enforce draw experience mode: block early self-draw in live_stage mode
+  // Enforce draw experience mode & Host reveal gate
   const { data: eventRow } = await supabase
     .from("events")
-    .select("theme_config")
+    .select("theme_config, self_reveal_open")
     .eq("id", eventId)
     .maybeSingle();
 
@@ -46,7 +46,16 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          "ห้องนี้ใช้โหมดจับสลากทีละคนบนหน้าจอผู้จัดงาน (Live Stage) กรุณารอลุ้นผลพร้อมกันบนเวทีครับ",
+          "ห้องนี้ใช้โหมดจับสลากทีละคนบนหน้าจอผู้จัดงาน กรุณารอลุ้นผลบนเวทีครับ",
+      },
+      { status: 403 }
+    );
+  }
+
+  if (!eventRow?.self_reveal_open) {
+    return NextResponse.json(
+      {
+        error: "รอผู้จัดงานกดเปิดชื่อก่อนจึงจะดูผลจับสลากได้",
       },
       { status: 403 }
     );

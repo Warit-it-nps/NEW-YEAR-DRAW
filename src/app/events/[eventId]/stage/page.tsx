@@ -1,9 +1,13 @@
+import Link from "next/link";
+import { Lock } from "lucide-react";
 import { requireEventAccess } from "@/lib/auth/guards";
 import { normalizeThemeConfig } from "@/lib/theme";
 import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { EventSubnav } from "@/components/events/event-subnav";
 import { EventLiveSync } from "@/components/events/event-live-sync";
 import { LiveStageBoard } from "@/components/events/live-stage-board";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import type { DbEventMember, StageRevealItem } from "@/types/database";
 
 export default async function EventLiveStagePage({
@@ -18,6 +22,39 @@ export default async function EventLiveStagePage({
     "staff",
   ]);
   const theme = normalizeThemeConfig(event.theme_config);
+  const drawModeUi = theme.drawModeUi ?? "live_stage";
+
+  if (drawModeUi === "self_draw") {
+    return (
+      <EventThemeShell theme={theme}>
+        <div className="mx-auto max-w-xl space-y-6 px-4 py-8">
+          <EventSubnav
+            eventId={event.id}
+            role={membership.role}
+            status={event.status}
+            participationType={membership.participation_type}
+            drawModeUi={drawModeUi}
+          />
+          <Card>
+            <CardContent className="flex flex-col items-center py-10 text-center">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                <Lock className="h-7 w-7" />
+              </div>
+              <h1 className="text-lg font-bold text-gray-900">
+                ปิดหน้าเวทีกลางในโหมดต่างคนต่างกด
+              </h1>
+              <p className="mt-1.5 text-sm text-gray-600">
+                เพื่อรักษาความลับของผลจับสลากทุกคน กรุณากดเปิดชื่อให้สมาชิกดูผลจากหน้าห้องหลัก
+              </p>
+              <Button asChild className="mt-5">
+                <Link href={`/events/${event.id}`}>กลับหน้าห้อง</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </EventThemeShell>
+    );
+  }
 
   const { data: membersRaw } = await supabase
     .from("event_members")

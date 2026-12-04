@@ -488,16 +488,24 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
             </div>
 
             <div className="space-y-2">
-              <Label>วิธีจับสลาก</Label>
+              <Label>
+                วิธีจับสลาก{" "}
+                {drawStarted && (
+                  <span className="text-xs font-normal text-amber-700">
+                    (ล็อกไว้เพราะเริ่มจับสลากแล้ว)
+                  </span>
+                )}
+              </Label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
+                  disabled={drawStarted}
                   onClick={() => setTheme({ ...theme, drawModeUi: "live_stage" })}
-                  className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
+                  className={`flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
                     theme.drawModeUi !== "self_draw"
                       ? "border-[var(--event-primary)] bg-white"
                       : "border-gray-200 bg-gray-50"
-                  }`}
+                  } ${drawStarted ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
                 >
                   <span className="text-sm font-bold text-gray-900">
                     จับทีละคนบนหน้าจอผู้จัดงาน
@@ -505,12 +513,13 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
                 </button>
                 <button
                   type="button"
+                  disabled={drawStarted}
                   onClick={() => setTheme({ ...theme, drawModeUi: "self_draw" })}
-                  className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
+                  className={`flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all ${
                     theme.drawModeUi === "self_draw"
                       ? "border-[var(--event-primary)] bg-white"
                       : "border-gray-200 bg-gray-50"
-                  }`}
+                  } ${drawStarted ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
                 >
                   <span className="text-sm font-bold text-gray-900">
                     ต่างคนต่างกดจับเอง

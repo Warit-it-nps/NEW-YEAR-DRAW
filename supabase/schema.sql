@@ -125,6 +125,7 @@ CREATE TABLE public.events (
   status public.event_status NOT NULL DEFAULT 'open',
   current_round integer NOT NULL DEFAULT 0 CHECK (current_round >= 0),
   is_locked boolean NOT NULL DEFAULT false,
+  self_reveal_open boolean NOT NULL DEFAULT false,
   require_approval boolean NOT NULL DEFAULT false,
   reveal_giver_on_gift_number boolean NOT NULL DEFAULT true,
   budget_min integer CHECK (budget_min IS NULL OR budget_min >= 0),
@@ -332,6 +333,7 @@ BEGIN
      OR NEW.host_user_id IS DISTINCT FROM OLD.host_user_id
      OR NEW.status IS DISTINCT FROM OLD.status
      OR NEW.current_round IS DISTINCT FROM OLD.current_round
+     OR NEW.self_reveal_open IS DISTINCT FROM OLD.self_reveal_open
      OR NEW.drawn_at IS DISTINCT FROM OLD.drawn_at THEN
     RAISE EXCEPTION 'Permission denied: protected event fields cannot be updated directly';
   END IF;
@@ -345,6 +347,11 @@ BEGIN
   IF v_role = 'host' THEN
     IF OLD.status <> 'open' AND NEW.draw_mode IS DISTINCT FROM OLD.draw_mode THEN
       RAISE EXCEPTION 'Cannot change draw_mode after draw has started';
+    END IF;
+    IF OLD.status <> 'open'
+       AND COALESCE(NEW.theme_config ->> 'drawModeUi', 'live_stage')
+           IS DISTINCT FROM COALESCE(OLD.theme_config ->> 'drawModeUi', 'live_stage') THEN
+      RAISE EXCEPTION 'ไม่สามารถเปลี่ยนโหมดการเปิดผลหลังจากเริ่มจับสลากแล้ว (กรุณารีเซ็ตก่อน)';
     END IF;
     RETURN NEW;
   ELSIF v_role = 'staff' THEN
@@ -847,7 +854,11 @@ BEGIN
   END LOOP;
 
   UPDATE public.events
-  SET status = 'drawing', is_locked = true, current_round = v_next_round, drawn_at = now()
+  SET status = 'drawing',
+      is_locked = true,
+      self_reveal_open = false,
+      current_round = v_next_round,
+      drawn_at = now()
   WHERE id = p_event_id;
 
   INSERT INTO public.event_audit_logs (event_id, actor_user_id, action, metadata)
@@ -888,6 +899,12 @@ BEGIN
   END IF;
   IF v_event.status = 'open' OR v_event.current_round = 0 THEN
     RAISE EXCEPTION 'ยังไม่ได้เริ่มการจับสลาก';
+  END IF;
+  IF COALESCE(v_event.theme_config ->> 'drawModeUi', 'live_stage') <> 'self_draw' THEN
+    RAISE EXCEPTION 'ห้องนี้ใช้โหมดจับสลากทีละคนบนหน้าจอผู้จัดงาน';
+  END IF;
+  IF NOT v_event.self_reveal_open THEN
+    RAISE EXCEPTION 'รอผู้จัดงานกดเปิดชื่อก่อนจึงจะดูผลได้';
   END IF;
 
   SELECT * INTO v_my_member FROM public.event_members
@@ -970,7 +987,12 @@ BEGIN
   DELETE FROM public.draw_assignments
   WHERE event_id = p_event_id AND draw_round = v_event.current_round;
 
-  UPDATE public.events SET status = 'open', drawn_at = NULL WHERE id = p_event_id;
+  UPDATE public.events
+  SET status = 'open',
+      is_locked = false,
+      self_reveal_open = false,
+      drawn_at = NULL
+  WHERE id = p_event_id;
 
   INSERT INTO public.event_audit_logs (event_id, actor_user_id, action, metadata)
   VALUES (p_event_id, auth.uid(), 'DRAW_RESET', jsonb_build_object('reset_round', v_event.current_round));
@@ -1138,6 +1160,9 @@ BEGIN
   IF v_event.status = 'open' OR v_event.current_round = 0 THEN
     RAISE EXCEPTION 'กรุณากดเริ่มการจับสลากก่อนเปิดผลบนเวที';
   END IF;
+  IF COALESCE(v_event.theme_config ->> 'drawModeUi', 'live_stage') = 'self_draw' THEN
+    RAISE EXCEPTION 'ไม่สามารถเปิดชื่อคนอื่นบนเวทีได้ในโหมดต่างคนต่างกด';
+  END IF;
 
   IF p_drawer_member_id IS NOT NULL THEN
     SELECT * INTO v_assignment
@@ -1282,6 +1307,54 @@ BEGIN
 END;
 $$;
 
+-- 8.13 Host ONLY: Open or Close Self-Draw Result Viewing (self_draw mode)
+CREATE OR REPLACE FUNCTION public.host_set_self_reveal_open(
+  p_event_id uuid,
+  p_open boolean
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_event public.events;
+BEGIN
+  IF public.get_event_role(p_event_id) <> 'host' THEN
+    RAISE EXCEPTION 'เฉพาะ Host เท่านั้นที่สั่งเปิด/ปิดการดูผลจับสลากได้';
+  END IF;
+
+  SELECT * INTO v_event FROM public.events WHERE id = p_event_id FOR UPDATE;
+  IF NOT FOUND OR v_event.is_suspended THEN
+    RAISE EXCEPTION 'Event not found or suspended';
+  END IF;
+
+  IF v_event.status = 'open' OR v_event.current_round = 0 THEN
+    RAISE EXCEPTION 'กรุณากดเริ่มจับสลากก่อนกดเปิดชื่อ';
+  END IF;
+
+  IF COALESCE(v_event.theme_config ->> 'drawModeUi', 'live_stage') <> 'self_draw' THEN
+    RAISE EXCEPTION 'ปุ่มนี้ใช้ได้เฉพาะโหมดต่างคนต่างกดเท่านั้น';
+  END IF;
+
+  PERFORM set_config('app.bypass_guard', 'on', true);
+
+  UPDATE public.events
+  SET self_reveal_open = p_open
+  WHERE id = p_event_id;
+
+  INSERT INTO public.event_audit_logs (event_id, actor_user_id, action, metadata)
+  VALUES (
+    p_event_id,
+    auth.uid(),
+    CASE WHEN p_open THEN 'SELF_REVEAL_OPENED' ELSE 'SELF_REVEAL_CLOSED' END,
+    jsonb_build_object('round', v_event.current_round)
+  );
+
+  RETURN p_open;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.create_event FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_event TO authenticated;
 REVOKE ALL ON FUNCTION public.preview_event_by_code FROM PUBLIC;
@@ -1306,6 +1379,8 @@ REVOKE ALL ON FUNCTION public.host_reveal_member_draw FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.host_reveal_member_draw TO authenticated;
 REVOKE ALL ON FUNCTION public.get_stage_draw_feed FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_stage_draw_feed TO authenticated;
+REVOKE ALL ON FUNCTION public.host_set_self_reveal_open FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.host_set_self_reveal_open TO authenticated;
 
 -- 8.11 Explicit Table & Schema Privileges (Required on hardened Supabase PG15+ projects)
 -- All authenticated operations remain strictly enforced by RLS + Guard Triggers.
