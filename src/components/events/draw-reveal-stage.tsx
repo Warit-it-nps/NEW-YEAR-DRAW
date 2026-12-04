@@ -9,7 +9,6 @@ import {
   Hash,
   Heart,
   PartyPopper,
-  ShieldCheck,
   Sparkles,
   Wallet,
 } from "lucide-react";
@@ -198,11 +197,10 @@ export function DrawRevealStage({
 
             {drawMode === "gift_number" && myBroughtGiftNumber && (
               <p className="mb-5 text-xs font-semibold text-white/95">
-                ของขวัญที่คุณนำมา: หมายเลข{" "}
+                ของขวัญของคุณ: หมายเลข{" "}
                 <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono">
                   #{myBroughtGiftNumber}
-                </span>{" "}
-                (การันตีไม่จับได้ของตัวเอง)
+                </span>
               </p>
             )}
 
@@ -213,13 +211,8 @@ export function DrawRevealStage({
               className="h-14 w-full max-w-xs rounded-2xl bg-white text-base font-extrabold text-gray-900 shadow-lg hover:bg-gray-50"
             >
               <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
-              แตะเพื่อจับสลากและเปิดผล!
+              กดจับสลาก
             </Button>
-
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs opacity-90">
-              <ShieldCheck className="h-4 w-4" />
-              ผลลัพธ์ปลอดภัยด้วย Row Lock และมองเห็นได้เฉพาะบัญชีของคุณเท่านั้น
-            </p>
           </div>
         </Card>
       )}
@@ -276,21 +269,16 @@ export function DrawRevealStage({
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 text-gray-500">
                   <EyeOff className="h-8 w-8" />
                 </div>
-                <div>
-                  <p className="text-base font-bold text-gray-900">
-                    ซ่อนผลจับสลากไว้ชั่วคราว (Privacy Shield)
-                  </p>
-                  <p className="mt-1 text-xs text-gray-500">
-                    ป้องกันเพื่อนที่อยู่ใกล้แอบเห็นหน้าจอ กดปุ่มด้านล่างเมื่อพร้อมดูผลของคุณ
-                  </p>
-                </div>
+                <p className="text-base font-bold text-gray-900">
+                  ซ่อนผลจับสลากอยู่
+                </p>
                 <Button
                   type="button"
                   size="lg"
                   onClick={() => setPrivacyHidden(false)}
                 >
                   <Eye className="h-5 w-5" />
-                  แตะเพื่อแสดงผลจับสลาก
+                  ดูผลจับสลาก
                 </Button>
               </div>
             ) : (
@@ -330,36 +318,22 @@ export function DrawRevealStage({
                   )}
                 </div>
 
-                {result.target_wish_note ? (
+                {result.target_wish_note && (
                   <div className="mx-auto max-w-md rounded-2xl border border-rose-100 bg-rose-50/70 p-4 text-left">
                     <p className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
                       <Heart className="h-3.5 w-3.5" />
-                      คำใบ้ของขวัญ / สิ่งที่ชอบจาก {result.target_display_name}
+                      คำใบ้จาก {result.target_display_name}
                     </p>
                     <p className="mt-1.5 text-sm leading-relaxed text-gray-800">
                       {result.target_wish_note}
                     </p>
                   </div>
-                ) : result.draw_mode === "secret_santa" ? (
-                  <p className="text-xs text-gray-500">
-                    (ผู้รับไม่ได้ระบุคำใบ้เพิ่มเติม — เลือกของขวัญสุดเซอร์ไพรส์ได้เลย!)
-                  </p>
-                ) : null}
-
-                {result.my_brought_gift_number && (
-                  <p className="text-xs text-gray-500">
-                    (ของขวัญที่คุณนำมาคือหมายเลข{" "}
-                    <strong className="font-mono text-gray-800">
-                      #{result.my_brought_gift_number}
-                    </strong>{" "}
-                    — ยืนยันไม่ซ้ำของตัวเอง 100%)
-                  </p>
                 )}
 
                 {budgetText && (
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-semibold text-gray-700">
                     <Wallet className="h-3.5 w-3.5" />
-                    งบประมาณห้องนี้: {budgetText}
+                    งบประมาณ: {budgetText}
                   </div>
                 )}
 
@@ -371,7 +345,7 @@ export function DrawRevealStage({
                     onClick={() => setPrivacyHidden(true)}
                   >
                     <EyeOff className="h-4 w-4" />
-                    ซ่อนหน้าจอชั่วคราว (กันเพื่อนแอบดู)
+                    ซ่อนผล
                   </Button>
                 </div>
               </div>

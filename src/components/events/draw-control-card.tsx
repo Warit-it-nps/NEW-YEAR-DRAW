@@ -11,7 +11,6 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Tv,
 } from "lucide-react";
@@ -20,7 +19,7 @@ import type { DrawMode, DrawProgressRow, EventRole, EventStatus } from "@/types/
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface DrawControlCardProps {
   eventId: string;
@@ -92,13 +91,8 @@ export function DrawControlCard({
   };
 
   const handleStartDraw = () => {
-    const modeLabel =
-      drawMode === "secret_santa" ? "Secret Santa (จับคู่คน)" : "จับเบอร์ของขวัญ (1..N)";
     const ok = window.confirm(
-      `ยืนยันเริ่มการจับสลากแบบ "${modeLabel}" สำหรับผู้ร่วมจับของขวัญ ${eligibleExchangeCount} คน?\n\n` +
-        "• ระบบจะล็อกห้องอัตโนมัติ (ไม่รับคนเข้าวงเพิ่ม)\n" +
-        "• สุ่มจับคู่แบบ Derangement 100% ล่วงหน้าบน Database การันตีไม่มีใครได้ตัวเอง\n" +
-        "• สมาชิกที่เลือก 'เข้าร่วมงานอย่างเดียว' จะไม่ถูกนำมาจับสลาก"
+      `เริ่มจับสลากสำหรับผู้ร่วมกิจกรรม ${eligibleExchangeCount} คนใช่ไหม?`
     );
     if (!ok) return;
 
@@ -145,15 +139,10 @@ export function DrawControlCard({
     <Card className="border-2 border-[var(--event-primary)]/30 shadow-sm">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-5 w-5" style={{ color: "var(--event-primary)" }} />
-              ศูนย์ควบคุมการจับสลาก (Draw Engine)
-            </CardTitle>
-            <CardDescription>
-              Sattolo Derangement (CSPRNG) + PostgreSQL Row Locking • ไม่เปิดเผยผลของผู้อื่นแม้แต่ Host/Staff
-            </CardDescription>
-          </div>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-5 w-5" style={{ color: "var(--event-primary)" }} />
+            การจับสลาก
+          </CardTitle>
           {currentRound > 0 && (
             <Badge variant="secondary">รอบที่ {currentRound}</Badge>
           )}
@@ -179,23 +168,21 @@ export function DrawControlCard({
             {/* Readiness Checklist */}
             <div className="grid gap-2.5 sm:grid-cols-3">
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">ผู้ร่วมจับของขวัญ (Approved)</p>
+                <p className="text-xs text-gray-500">ผู้ร่วมจับของขวัญ</p>
                 <p className="mt-1 text-xl font-extrabold text-gray-900">
                   {eligibleExchangeCount} คน
                 </p>
-                <p className="text-[11px] text-gray-500">ต้องมีอย่างน้อย 2 คน</p>
               </div>
 
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">เช็กอินส่งของขวัญแล้ว</p>
+                <p className="text-xs text-gray-500">ส่งของขวัญแล้ว</p>
                 <p className="mt-1 text-xl font-extrabold text-gray-900">
                   {giftBroughtCount} / {eligibleExchangeCount}
                 </p>
-                <p className="text-[11px] text-gray-500">ใช้เช็กหน้างาน (ไม่บังคับก่อนสุ่ม)</p>
               </div>
 
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">คำขอรออนุมัติ</p>
+                <p className="text-xs text-gray-500">รออนุมัติ</p>
                 <p
                   className={`mt-1 text-xl font-extrabold ${
                     pendingApprovalCount > 0 ? "text-amber-600" : "text-emerald-600"
@@ -203,26 +190,14 @@ export function DrawControlCard({
                 >
                   {pendingApprovalCount} คน
                 </p>
-                <p className="text-[11px] text-gray-500">
-                  {pendingApprovalCount > 0 ? "ควรอนุมัติก่อนเริ่มสุ่ม" : "ไม่มีคำขอค้าง"}
-                </p>
               </div>
             </div>
 
             {pendingApprovalCount > 0 && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  ยังมีคำขอเข้าร่วมห้องที่รออนุมัติอยู่ {pendingApprovalCount} คน
-                  ผู้ที่ยังไม่ได้รับอนุมัติจะไม่ถูกนำเข้าวงจับสลาก
-                </span>
+                <span>มีคำขอรออนุมัติ {pendingApprovalCount} คน</span>
               </div>
-            )}
-
-            {eligibleExchangeCount === 2 && (
-              <p className="text-xs text-gray-500">
-                หมายเหตุ: มีผู้ร่วมจับของขวัญ 2 คน ระบบจะจับคู่สลับกัน (A ↔ B) เพื่อไม่ให้ใครได้ตัวเอง
-              </p>
             )}
 
             {isHost ? (
@@ -239,27 +214,22 @@ export function DrawControlCard({
                   ) : (
                     <Play className="h-5 w-5" />
                   )}
-                  เริ่มการจับสลากทันที ({eligibleExchangeCount} คน)
+                  เริ่มจับสลาก ({eligibleExchangeCount} คน)
                 </Button>
                 <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
                   <Link href={`/events/${eventId}/stage`}>
                     <Tv className="h-5 w-5" />
-                    เปิดหน้าจอเวที (Live Stage)
+                    เปิดเวทีจับสลาก
                   </Link>
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-gray-500">
-                  รอ Host กดปุ่มเริ่มการจับสลาก (Event Staff สามารถเปิดหน้าเวทีรอไว้ได้)
-                </p>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/events/${eventId}/stage`}>
-                    <Tv className="h-4 w-4" />
-                    เปิดหน้าจอเวที
-                  </Link>
-                </Button>
-              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/events/${eventId}/stage`}>
+                  <Tv className="h-4 w-4" />
+                  เปิดเวทีจับสลาก
+                </Link>
+              </Button>
             )}
           </div>
         ) : (
@@ -284,10 +254,6 @@ export function DrawControlCard({
                   }}
                 />
               </div>
-              <p className="flex items-center gap-1.5 text-xs text-gray-500">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                ป้องกันการแอบดูผล 100%: หน้านี้แสดงเฉพาะสถานะเปิด/ยังไม่เปิด ไม่แสดงชื่อหรือเบอร์ที่แต่ละคนจับได้
-              </p>
             </div>
 
             {progress.length > 0 && (
@@ -336,7 +302,7 @@ export function DrawControlCard({
               <Button size="sm" asChild>
                 <Link href={`/events/${eventId}/stage`}>
                   <Tv className="h-3.5 w-3.5" />
-                  เปิดหน้าจอเวทีจับทีละคน (Live Stage)
+                  เปิดเวทีจับสลาก
                 </Link>
               </Button>
 

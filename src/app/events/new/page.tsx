@@ -17,11 +17,8 @@ export default async function NewEventPage() {
           กลับหน้า Dashboard
         </Link>
         <h1 className="mt-2 text-2xl font-extrabold text-gray-900 sm:text-3xl">
-          สร้างห้องจับสลากของขวัญใหม่
+          สร้างห้องใหม่
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          กำหนดธีม โหมดการจับสลาก และกติกาของกลุ่มคุณได้ทันที
-        </p>
       </div>
 
       <CreateEventForm defaultHostName={user.name ?? "ผู้จัดงาน"} />

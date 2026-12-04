@@ -14,7 +14,7 @@ import {
 import { requireAuth } from "@/lib/auth/guards";
 import { normalizeThemeConfig } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RoomCodeForm } from "@/components/room-code-form";
 import type { DbEvent, DbEventMember } from "@/types/database";
@@ -81,18 +81,13 @@ export default async function DashboardPage({
 
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-gray-900 sm:text-3xl">
-            ห้องจับสลากของฉัน
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            สวัสดีคุณ {user.name ?? "ผู้ใช้งาน"} — ข้อมูลแต่ละห้องแยกขาดจากกัน 100%
-          </p>
-        </div>
+        <h1 className="text-2xl font-extrabold text-gray-900 sm:text-3xl">
+          ห้องของฉัน
+        </h1>
         <Button size="lg" asChild className="w-full sm:w-auto">
           <Link href="/events/new">
             <Plus className="h-5 w-5" />
-            สร้างห้องจับสลากใหม่
+            สร้างห้องใหม่
           </Link>
         </Button>
       </div>
@@ -101,9 +96,6 @@ export default async function DashboardPage({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">เข้าร่วมห้องด้วยรหัส 6 หลัก</CardTitle>
-          <CardDescription>
-            ได้รับรหัสห้องหรือลิงก์เชิญจากเพื่อน? กรอกรหัสเพื่อดูธีมและเข้าร่วมห้อง
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <RoomCodeForm />
@@ -114,7 +106,7 @@ export default async function DashboardPage({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900">
-            ห้องที่คุณเข้าร่วม ({rooms.length})
+            ห้องทั้งหมด ({rooms.length})
           </h2>
         </div>
 
@@ -127,13 +119,10 @@ export default async function DashboardPage({
               <h3 className="text-base font-bold text-gray-900">
                 ยังไม่มีห้องจับสลาก
               </h3>
-              <p className="mt-1 max-w-sm text-sm text-gray-500">
-                เริ่มสร้างห้องจับสลากให้กลุ่มของคุณ หรือกรอกรหัสห้อง 6 หลักด้านบนเพื่อเข้าร่วมห้องของเพื่อน
-              </p>
-              <Button asChild className="mt-5">
+              <Button asChild className="mt-4">
                 <Link href="/events/new">
                   <Plus className="h-4 w-4" />
-                  สร้างห้องแรกของคุณ
+                  สร้างห้องใหม่
                 </Link>
               </Button>
             </CardContent>

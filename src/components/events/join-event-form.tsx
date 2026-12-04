@@ -86,12 +86,10 @@ export function JoinEventForm({
               style={{ color: "var(--event-primary)" }}
             />
             <div>
-              <p className="text-sm font-bold text-gray-900">ร่วมจับสลากของขวัญ</p>
-              <p className="mt-0.5 text-xs text-gray-500">
-                {exchangeDisabled
-                  ? "ห้องนี้เริ่มจับสลากแล้ว ไม่สามารถเพิ่มเข้าวงได้"
-                  : "เข้าวงจับสลากรับ-ส่งของขวัญกับเพื่อนในห้อง"}
-              </p>
+              <p className="text-sm font-bold text-gray-900">ร่วมจับของขวัญ</p>
+              {exchangeDisabled && (
+                <p className="mt-0.5 text-xs text-gray-500">เริ่มจับสลากแล้ว</p>
+              )}
             </div>
           </button>
 
@@ -107,11 +105,9 @@ export function JoinEventForm({
             <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
             <div>
               <p className="text-sm font-bold text-gray-900">
-                เข้าร่วมงานอย่างเดียว
+                ร่วมงานอย่างเดียว
               </p>
-              <p className="mt-0.5 text-xs text-gray-500">
-                มาร่วมสนุก/ดูกติกา ไม่ต้องนำของขวัญมาและไม่ร่วมจับสลาก
-              </p>
+              <p className="mt-0.5 text-xs text-gray-500">ไม่จับสลาก</p>
             </div>
           </button>
         </div>

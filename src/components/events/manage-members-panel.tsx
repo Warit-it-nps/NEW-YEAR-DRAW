@@ -26,7 +26,7 @@ import type { DbEventMember, DrawMode, EventRole, EventStatus } from "@/types/da
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 interface ManageMembersPanelProps {
@@ -107,11 +107,8 @@ export function ManageMembersPanel({
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base text-amber-900">
               <UserCheck className="h-5 w-5" />
-              คำขอเข้าร่วมห้องที่รออนุมัติ ({pendingMembers.length})
+              รออนุมัติ ({pendingMembers.length})
             </CardTitle>
-            <CardDescription>
-              ตรวจสอบชื่อและประเภทการเข้าร่วมก่อนกดอนุมัติ
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {pendingMembers.map((m) => (
@@ -176,14 +173,9 @@ export function ManageMembersPanel({
       <Card>
         <CardHeader className="pb-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base">
-                สมาชิกในห้อง ({members.filter((m) => m.status === "approved").length} คน)
-              </CardTitle>
-              <CardDescription>
-                เช็กอินการส่ง/รับของขวัญ{isHost ? ", แต่งตั้ง Event Staff" : ""} และจัดการผู้เข้าร่วม
-              </CardDescription>
-            </div>
+            <CardTitle className="text-base">
+              สมาชิก ({members.filter((m) => m.status === "approved").length} คน)
+            </CardTitle>
             <div className="relative w-full sm:w-60">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <Input

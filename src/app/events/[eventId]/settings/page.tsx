@@ -39,12 +39,8 @@ export default async function EventSettingsPage({
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-extrabold text-gray-900">
             <Settings className="h-6 w-6" style={{ color: "var(--event-primary)" }} />
-            ตั้งค่าห้อง & Dynamic Branding
+            ตั้งค่าห้อง
           </h1>
-          <p className="mt-1 text-sm text-gray-600">
-            เฉพาะ Host เท่านั้น — ปรับแต่งธีม โลโก้ แบนเนอร์ กติกา และทีมงานของห้อง{" "}
-            <strong>{event.title}</strong>
-          </p>
         </div>
 
         {event.is_suspended && (

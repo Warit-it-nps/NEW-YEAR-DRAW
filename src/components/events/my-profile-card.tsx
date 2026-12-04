@@ -6,7 +6,7 @@ import { Gift, Loader2, LogOut, PartyPopper, Save } from "lucide-react";
 import { leaveEventAction, updateMyMembershipAction } from "@/actions/events";
 import type { DbEventMember, EventStatus, ParticipationType } from "@/types/database";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -76,10 +76,7 @@ export function MyProfileCard({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">ข้อมูลของคุณในห้องนี้</CardTitle>
-        <CardDescription>
-          แก้ไขชื่อเล่น คำใบ้ของขวัญ หรือสลับสถานะการจับสลากได้ก่อนเริ่มสุ่ม
-        </CardDescription>
+        <CardTitle className="text-base">ข้อมูลของคุณ</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-4">

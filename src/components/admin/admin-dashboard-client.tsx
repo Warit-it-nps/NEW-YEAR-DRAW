@@ -24,7 +24,7 @@ import type { DbEvent, DbUser } from "@/types/database";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export interface AdminEventRow extends DbEvent {
@@ -188,12 +188,7 @@ export function AdminDashboardClient({
         <Card>
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle className="text-base">รายการห้องจับสลากทั้งระบบ</CardTitle>
-                <CardDescription>
-                  ตรวจสอบและระงับห้องที่ละเมิดกฎได้ทันที (ไม่แสดงผลจับคู่ของสมาชิก)
-                </CardDescription>
-              </div>
+              <CardTitle className="text-base">ห้องทั้งหมด</CardTitle>
               <div className="relative w-full sm:w-64">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
@@ -373,12 +368,7 @@ export function AdminDashboardClient({
         <Card>
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle className="text-base">ผู้ใช้งานในระบบ</CardTitle>
-                <CardDescription>
-                  ระงับหรือปลดแบนบัญชีที่มีพฤติกรรมไม่เหมาะสม
-                </CardDescription>
-              </div>
+              <CardTitle className="text-base">ผู้ใช้งาน</CardTitle>
               <div className="relative w-full sm:w-64">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
@@ -463,10 +453,7 @@ export function AdminDashboardClient({
       {activeTab === "logs" && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Audit Logs ล่าสุด (50 รายการ)</CardTitle>
-            <CardDescription>
-              บันทึกเหตุการณ์สำคัญ เช่น สร้างห้อง สุ่มโค้ดใหม่ เริ่ม/รีเซ็ตจับสลาก และระงับห้อง
-            </CardDescription>
+            <CardTitle className="text-base">Audit Logs (50 รายการล่าสุด)</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {auditLogs.length === 0 ? (

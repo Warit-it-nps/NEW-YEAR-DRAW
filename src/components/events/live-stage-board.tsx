@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import confetti from "canvas-confetti";
 import {
   ArrowRight,
   CheckCircle2,
@@ -22,6 +21,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { resetEventDrawAction, startEventDrawAction } from "@/actions/draw";
+import { StageSoundEngine } from "@/lib/audio/stage-sound";
 import type {
   DbEventMember,
   DrawMode,
@@ -36,6 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RoomQrCode } from "@/components/events/room-qr-code";
+import { CinematicSlotReel } from "@/components/events/cinematic-slot-reel";
 
 interface LiveStageBoardProps {
   eventId: string;
@@ -77,20 +78,27 @@ export function LiveStageBoard({
 
   const [revealedFeed, setRevealedFeed] = useState<StageRevealItem[]>(initialRevealedFeed);
   const [selectedDrawerId, setSelectedDrawerId] = useState<string | null>(null);
-  const [stagePhase, setStagePhase] = useState<"idle" | "rolling" | "revealed">(
-    initialRevealedFeed.length > 0 ? "revealed" : "idle"
-  );
   const [activeReveal, setActiveReveal] = useState<StageRevealItem | null>(
     initialRevealedFeed[0] ?? null
   );
-  const [rollingDrawerName, setRollingDrawerName] = useState<string>("");
-  const [rollingTargetName, setRollingTargetName] = useState<string>("");
+
+  // Cinematic Slot Reel Overlay state
+  const [reelOpen, setReelOpen] = useState(false);
+  const [reelBusy, setReelBusy] = useState(false);
+  const [reelResult, setReelResult] = useState<StageRevealResponse | null>(null);
+  const [reelDrawerInfo, setReelDrawerInfo] = useState<{
+    name: string;
+    avatarUrl: string | null;
+  }>({ name: "", avatarUrl: null });
+
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const rollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const soundEngineRef = useRef<StageSoundEngine | null>(null);
+  if (!soundEngineRef.current) {
+    soundEngineRef.current = new StageSoundEngine();
+  }
 
   useEffect(() => {
     setRevealedFeed(initialRevealedFeed);
@@ -101,7 +109,7 @@ export function LiveStageBoard({
     document.addEventListener("fullscreenchange", handleFs);
     return () => {
       document.removeEventListener("fullscreenchange", handleFs);
-      if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
+      soundEngineRef.current?.dispose();
     };
   }, []);
 
@@ -115,14 +123,13 @@ export function LiveStageBoard({
     [exchangeMembers, revealedDrawerIds]
   );
 
-  // Relay Chain: A -> C means C is automatically the next drawer!
+  // Relay Chain: A -> C means C is automatically the next drawer
   const chainNextDrawer = useMemo(() => {
     const latest = revealedFeed[0];
     if (!latest) return null;
     return waitingMembers.find((m) => m.id === latest.target_member_id) ?? null;
   }, [revealedFeed, waitingMembers]);
 
-  // Clear manual override if they were already drawn
   useEffect(() => {
     if (selectedDrawerId && revealedDrawerIds.has(selectedDrawerId)) {
       setSelectedDrawerId(null);
@@ -134,98 +141,49 @@ export function LiveStageBoard({
     [waitingMembers, selectedDrawerId]
   );
 
-  // Active drawer is manual override if chosen, otherwise Relay Chain next drawer (C after A -> C)
   const effectiveNextDrawer = manualDrawer ?? chainNextDrawer;
 
-  const getAudioCtx = useCallback(() => {
-    if (!soundEnabled || typeof window === "undefined") return null;
-    if (!audioCtxRef.current) {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (Ctx) audioCtxRef.current = new Ctx();
-    }
-    if (audioCtxRef.current?.state === "suspended") {
-      void audioCtxRef.current.resume();
-    }
-    return audioCtxRef.current;
-  }, [soundEnabled]);
+  const handleRevealLanded = useCallback(
+    (revealed: StageRevealResponse) => {
+      const newItem: StageRevealItem = {
+        drawer_member_id: revealed.drawer_member_id,
+        drawer_display_name: revealed.drawer_display_name,
+        drawer_avatar_url: revealed.drawer_avatar_url,
+        target_member_id: revealed.target_member_id,
+        target_display_name: revealed.target_display_name,
+        target_avatar_url: revealed.target_avatar_url,
+        target_wish_note: revealed.target_wish_note,
+        assigned_gift_number: revealed.assigned_gift_number,
+        revealed_at: revealed.revealed_at,
+      };
 
-  const playTick = useCallback(
-    (step: number) => {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = 340 + (step % 8) * 45;
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.065);
+      setActiveReveal(newItem);
+      setRevealedFeed((prev) => [
+        newItem,
+        ...prev.filter((p) => p.drawer_member_id !== newItem.drawer_member_id),
+      ]);
+      setSelectedDrawerId(null);
+      setReelBusy(false);
+      router.refresh();
     },
-    [getAudioCtx]
+    [router]
   );
 
-  const playFanfare = useCallback(() => {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = ctx.currentTime + idx * 0.09;
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.11, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.44);
-    });
-  }, [getAudioCtx]);
-
-  const fireBigScreenConfetti = useCallback(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const colors = [theme.primary, theme.secondary, "#FACC15", "#FFFFFF", "#34D399"];
-    confetti({ particleCount: 100, spread: 85, origin: { y: 0.58 }, colors });
-    setTimeout(() => {
-      confetti({ particleCount: 55, angle: 60, spread: 60, origin: { x: 0.05, y: 0.65 }, colors });
-      confetti({ particleCount: 55, angle: 120, spread: 60, origin: { x: 0.95, y: 0.65 }, colors });
-    }, 240);
-  }, [theme.primary, theme.secondary]);
-
   const handleDrawNext = useCallback(async () => {
-    if (stagePhase === "rolling" || waitingMembers.length === 0 || isSuspended) return;
+    if (reelBusy || waitingMembers.length === 0 || isSuspended) return;
 
     setError(null);
-    setStagePhase("rolling");
+    setReelBusy(true);
+    setReelResult(null);
+    setReelDrawerInfo({
+      name: effectiveNextDrawer?.display_name ?? "สุ่มคิว...",
+      avatarUrl: effectiveNextDrawer?.avatar_url ?? null,
+    });
+    setReelOpen(true);
 
-    const allNames = exchangeMembers.map((m) => m.display_name);
-    const waitingNames = waitingMembers.map((m) => m.display_name);
-    const lockedDrawerName = effectiveNextDrawer?.display_name ?? null;
-    const candidateTargetNames = allNames.filter((n) => n !== lockedDrawerName);
-
-    let tick = 0;
-    setRollingDrawerName(lockedDrawerName ?? waitingNames[0] ?? "กำลังสุ่ม...");
-    setRollingTargetName(candidateTargetNames[0] ?? allNames[0] ?? "กำลังสุ่ม...");
-
-    rollIntervalRef.current = setInterval(() => {
-      tick += 1;
-      if (!lockedDrawerName && waitingNames.length > 0) {
-        setRollingDrawerName(waitingNames[tick % waitingNames.length]);
-      }
-      const pool = candidateTargetNames.length > 0 ? candidateTargetNames : allNames;
-      if (pool.length > 0) {
-        setRollingTargetName(pool[(tick * 3 + 1) % pool.length]);
-      }
-      playTick(tick);
-    }, 95);
-
-    const suspenseMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 300
-      : 2600;
+    const minFastSpinMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 100
+      : 750;
 
     try {
       const [revealed] = await Promise.all([
@@ -245,62 +203,38 @@ export function LiveStageBoard({
           }
           return json.result;
         }),
-        new Promise((resolve) => setTimeout(resolve, suspenseMs)),
+        new Promise((resolve) => setTimeout(resolve, minFastSpinMs)),
       ]);
 
-      if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
-
-      const newItem: StageRevealItem = {
-        drawer_member_id: revealed.drawer_member_id,
-        drawer_display_name: revealed.drawer_display_name,
-        drawer_avatar_url: revealed.drawer_avatar_url,
-        target_member_id: revealed.target_member_id,
-        target_display_name: revealed.target_display_name,
-        target_avatar_url: revealed.target_avatar_url,
-        target_wish_note: revealed.target_wish_note,
-        assigned_gift_number: revealed.assigned_gift_number,
-        revealed_at: revealed.revealed_at,
-      };
-
-      setActiveReveal(newItem);
-      setRevealedFeed((prev) => [
-        newItem,
-        ...prev.filter((p) => p.drawer_member_id !== newItem.drawer_member_id),
-      ]);
-      setSelectedDrawerId(null);
-      setStagePhase("revealed");
-      playFanfare();
-      fireBigScreenConfetti();
-      router.refresh();
+      setReelResult(revealed);
     } catch (err) {
-      if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
-      setStagePhase(activeReveal ? "revealed" : "idle");
+      soundEngineRef.current?.stopDrumroll();
+      setReelOpen(false);
+      setReelBusy(false);
       setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาดในการจับสลาก");
     }
-  }, [
-    activeReveal,
-    eventId,
-    exchangeMembers,
-    fireBigScreenConfetti,
-    isSuspended,
-    playFanfare,
-    playTick,
-    router,
-    effectiveNextDrawer,
-    stagePhase,
-    waitingMembers,
-  ]);
+  }, [effectiveNextDrawer, eventId, isSuspended, reelBusy, waitingMembers.length]);
 
-  // Keyboard shortcut: Spacebar to draw next on Projector / Laptop!
+  // Spacebar to draw next; Escape to close spotlight overlay
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      if (e.code === "Escape" && reelOpen && !reelBusy) {
+        setReelOpen(false);
+        return;
+      }
+
+      if (
         e.code === "Space" &&
         eventStatus !== "open" &&
-        stagePhase !== "rolling" &&
-        waitingMembers.length > 0 &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement)
+        !reelBusy &&
+        waitingMembers.length > 0
       ) {
         e.preventDefault();
         void handleDrawNext();
@@ -308,7 +242,7 @@ export function LiveStageBoard({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [eventStatus, handleDrawNext, stagePhase, waitingMembers.length]);
+  }, [eventStatus, handleDrawNext, reelBusy, reelOpen, waitingMembers.length]);
 
   const handleToggleFullscreen = async () => {
     try {
@@ -324,9 +258,7 @@ export function LiveStageBoard({
 
   const handleStartRound = () => {
     if (
-      !window.confirm(
-        `พร้อมเปิดเวทีจับสลากสำหรับผู้เข้าร่วม ${exchangeMembers.length} คนใช่ไหม?\nระบบจะล็อกห้องและสุ่มจับคู่ Derangement 100% ล่วงหน้า เพื่อเริ่มเปิดทีละคนบนหน้าจอนี้`
-      )
+      !window.confirm(`เริ่มจับสลากสำหรับผู้เข้าร่วม ${exchangeMembers.length} คนใช่ไหม?`)
     ) {
       return;
     }
@@ -337,7 +269,6 @@ export function LiveStageBoard({
         setError(res.error ?? "ไม่สามารถเริ่มการจับสลากได้");
         return;
       }
-      setStagePhase("idle");
       setActiveReveal(null);
       setRevealedFeed([]);
       router.refresh();
@@ -345,13 +276,7 @@ export function LiveStageBoard({
   };
 
   const handleResetRound = () => {
-    if (
-      !window.confirm(
-        "⚠️ ยืนยันรีเซ็ตการจับสลากรอบนี้ทั้งหมด เพื่อเริ่มจับใหม่ตั้งแต่คนแรก?"
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm("ยืนยันรีเซ็ตการจับสลากรอบนี้ทั้งหมด?")) return;
     setError(null);
     startTransition(async () => {
       const res = await resetEventDrawAction(eventId);
@@ -359,18 +284,48 @@ export function LiveStageBoard({
         setError(res.error ?? "ไม่สามารถรีเซ็ตได้");
         return;
       }
-      setStagePhase("idle");
       setActiveReveal(null);
       setRevealedFeed([]);
+      setReelOpen(false);
       router.refresh();
     });
   };
 
   const isHost = callerRole === "host";
-  const allCompleted = eventStatus !== "open" && waitingMembers.length === 0 && revealedFeed.length > 0;
+  const allCompleted =
+    eventStatus !== "open" && waitingMembers.length === 0 && revealedFeed.length > 0;
+
+  // Next drawer preview shown inside spotlight footer after landing
+  const spotlightNextName = useMemo(() => {
+    if (!reelResult) return null;
+    const stillWaiting = exchangeMembers.filter(
+      (m) => !revealedDrawerIds.has(m.id) && m.id !== reelResult.drawer_member_id
+    );
+    const chainTarget = stillWaiting.find((m) => m.id === reelResult.target_member_id);
+    return chainTarget?.display_name ?? null;
+  }, [exchangeMembers, reelResult, revealedDrawerIds]);
 
   return (
     <div className="space-y-6">
+      {/* Full-Screen Cinematic Slot Reel + Spotlight Overlay */}
+      <CinematicSlotReel
+        open={reelOpen}
+        drawerLabel={reelDrawerInfo.name}
+        drawerAvatarUrl={reelDrawerInfo.avatarUrl}
+        candidates={exchangeMembers}
+        result={reelResult}
+        drawMode={drawMode}
+        theme={theme}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled((v) => !v)}
+        soundEngine={soundEngineRef.current}
+        nextDrawerName={spotlightNextName}
+        remainingCount={reelResult ? reelResult.remaining_count : waitingMembers.length}
+        onRevealLanded={handleRevealLanded}
+        onDrawNext={() => void handleDrawNext()}
+        onClose={() => setReelOpen(false)}
+      />
+
       {/* Top Stage Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-white/95 px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
@@ -394,9 +349,6 @@ export function LiveStageBoard({
               <h1 className="truncate text-lg font-extrabold text-gray-900 sm:text-xl">
                 {eventTitle}
               </h1>
-              <Badge style={{ backgroundColor: theme.primary, color: "#fff" }}>
-                Live Stage • จับทีละคน
-              </Badge>
               {currentRound > 0 && (
                 <Badge variant="secondary">รอบที่ {currentRound}</Badge>
               )}
@@ -417,7 +369,6 @@ export function LiveStageBoard({
             variant="outline"
             size="sm"
             onClick={() => setSoundEnabled((v) => !v)}
-            title={soundEnabled ? "ปิดเสียงเอฟเฟกต์" : "เปิดเสียงเอฟเฟกต์"}
           >
             {soundEnabled ? (
               <Volume2 className="h-4 w-4 text-emerald-600" />
@@ -432,7 +383,6 @@ export function LiveStageBoard({
             variant="outline"
             size="sm"
             onClick={handleToggleFullscreen}
-            title="ขยายเต็มจอ (เหมาะสำหรับต่อทีวี / โปรเจกเตอร์)"
           >
             {isFullscreen ? (
               <Minimize2 className="h-4 w-4" />
@@ -448,7 +398,7 @@ export function LiveStageBoard({
               variant="ghost"
               size="sm"
               className="text-red-600 hover:bg-red-50"
-              disabled={isPending || stagePhase === "rolling"}
+              disabled={isPending || reelBusy}
               onClick={handleResetRound}
             >
               <RotateCcw className="h-4 w-4" />
@@ -476,15 +426,9 @@ export function LiveStageBoard({
               background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
             }}
           >
-            <Badge className="mb-3 bg-white/20 px-3 py-1 text-white backdrop-blur-xs">
-              พร้อมเปิดเวทีจับสลาก
-            </Badge>
             <h2 className="text-3xl font-black sm:text-4xl">
-              ผู้ร่วมสนุกพร้อมแล้ว {exchangeMembers.length} คน!
+              ผู้ร่วมสนุก {exchangeMembers.length} คน
             </h2>
-            <p className="mt-2 text-sm opacity-95">
-              ให้เพื่อนสแกน QR Code เข้าห้องได้เลย — รายชื่อจะเด้งขึ้นหน้าจออัตโนมัติ!
-            </p>
 
             {!isLocked && (
               <div className="mt-6 flex justify-center">
@@ -498,7 +442,6 @@ export function LiveStageBoard({
               </div>
             )}
 
-            {/* Live Participants Avatar Cloud */}
             <div className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2.5">
               {exchangeMembers.map((m) => (
                 <div
@@ -530,25 +473,20 @@ export function LiveStageBoard({
                   ) : (
                     <Play className="h-5 w-5" style={{ color: theme.primary }} />
                   )}
-                  เปิดเวทีจับสลากทันที ({exchangeMembers.length} คน)
+                  เปิดเวทีจับสลาก ({exchangeMembers.length} คน)
                 </Button>
               ) : (
-                <p className="text-sm font-semibold">
-                  รอ Host กดเปิดวงจับสลาก...
-                </p>
+                <p className="text-sm font-semibold">รอผู้จัดงานเริ่มจับสลาก...</p>
               )}
               {exchangeMembers.length < 2 && (
-                <p className="mt-3 text-xs opacity-90">
-                  (ต้องมีผู้ร่วมจับของขวัญอย่างน้อย 2 คนจึงจะเริ่มได้)
-                </p>
+                <p className="mt-3 text-xs opacity-90">(ต้องมีผู้เข้าร่วมอย่างน้อย 2 คน)</p>
               )}
             </div>
           </div>
         </Card>
       ) : (
-        /* Active Live Stage Layout */
+        /* Active Stage Layout */
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Main Big Stage (8 cols) */}
           <div className="space-y-5 lg:col-span-8">
             <Card className="overflow-hidden border-0 shadow-2xl">
               <div
@@ -557,49 +495,16 @@ export function LiveStageBoard({
                   background: `linear-gradient(145deg, ${theme.primary}, ${theme.secondary})`,
                 }}
               >
-                {/* ROLLING ANIMATION */}
-                {stagePhase === "rolling" ? (
-                  <div className="w-full max-w-xl space-y-6">
-                    <Badge className="bg-white/25 px-4 py-1 text-sm text-white backdrop-blur-xs">
-                      🥁 กำลังสุ่มจับสลาก...
-                    </Badge>
-
-                    <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-                      <div className="w-full flex-1 rounded-2xl border-2 border-white/40 bg-white/15 px-4 py-5 backdrop-blur-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">
-                          ผู้จับสลาก
-                        </p>
-                        <p className="mt-1 truncate text-2xl font-black sm:text-3xl">
-                          {rollingDrawerName}
-                        </p>
-                      </div>
-
-                      <div className="animate-gift-shake flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/25 shadow-lg">
-                        <Gift className="h-9 w-9 text-white" />
-                      </div>
-
-                      <div className="w-full flex-1 rounded-2xl border-2 border-yellow-200/70 bg-white/25 px-4 py-5 shadow-lg backdrop-blur-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wider opacity-90">
-                          จับได้ของขวัญของ...
-                        </p>
-                        <p className="mt-1 truncate text-2xl font-black text-yellow-100 sm:text-3xl">
-                          {rollingTargetName}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : stagePhase === "revealed" && activeReveal ? (
-                  /* GRAND REVEAL RESULT */
+                {activeReveal ? (
                   <div className="animate-pop-in w-full max-w-2xl space-y-6">
                     <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-sm font-bold backdrop-blur-xs">
                       <PartyPopper className="h-4 w-4" />
                       {allCompleted
-                        ? "🎊 จับสลากครบทุกคนแล้ว! สวัสดีปีใหม่!"
-                        : `คู่ที่ ${revealedFeed.length} จาก ${exchangeMembers.length}`}
+                        ? "🎊 จับสลากครบทุกคนแล้ว!"
+                        : `คู่ที่ ${revealedFeed.length} / ${exchangeMembers.length}`}
                     </div>
 
                     <div className="flex flex-col items-center justify-center gap-5 sm:flex-row">
-                      {/* Drawer */}
                       <div className="flex w-full flex-1 flex-col items-center rounded-3xl bg-white/15 p-5 backdrop-blur-sm">
                         <Avatar className="h-20 w-20 border-4 border-white/80 shadow-lg">
                           <AvatarImage
@@ -610,9 +515,7 @@ export function LiveStageBoard({
                             {activeReveal.drawer_display_name.slice(0, 1).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <p className="mt-2 text-xs font-semibold uppercase tracking-wider opacity-85">
-                          ผู้จับสลาก
-                        </p>
+                        <p className="mt-2 text-xs font-semibold opacity-85">ผู้จับ</p>
                         <p className="mt-0.5 text-2xl font-black sm:text-3xl">
                           {activeReveal.drawer_display_name}
                         </p>
@@ -622,10 +525,8 @@ export function LiveStageBoard({
                         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-gray-900 shadow-lg">
                           <ArrowRight className="h-6 w-6" style={{ color: theme.primary }} />
                         </div>
-                        <span className="text-xs font-bold opacity-90">ได้ของ</span>
                       </div>
 
-                      {/* Target */}
                       <div className="flex w-full flex-1 flex-col items-center rounded-3xl border-4 border-yellow-200/80 bg-white p-5 text-gray-900 shadow-2xl">
                         <Avatar className="h-20 w-20 border-4 border-[var(--event-primary)]/30 shadow-md">
                           <AvatarImage
@@ -636,10 +537,10 @@ export function LiveStageBoard({
                             {activeReveal.target_display_name.slice(0, 1).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <p className="mt-2 text-xs font-bold uppercase tracking-wider text-gray-500">
+                        <p className="mt-2 text-xs font-bold text-gray-500">
                           {drawMode === "secret_santa"
                             ? "ซื้อของขวัญให้"
-                            : "จับได้ของขวัญของ"}
+                            : "ได้ของขวัญของ"}
                         </p>
                         <p
                           className="mt-0.5 text-3xl font-black sm:text-4xl"
@@ -653,7 +554,7 @@ export function LiveStageBoard({
                             style={{ backgroundColor: theme.secondary }}
                           >
                             <Hash className="h-3 w-3" />
-                            เบอร์ของขวัญ #{activeReveal.assigned_gift_number}
+                            เบอร์ #{activeReveal.assigned_gift_number}
                           </Badge>
                         )}
                       </div>
@@ -668,12 +569,11 @@ export function LiveStageBoard({
                       </div>
                     )}
 
-                    {/* Next Action Button (Relay Chain A -> C -> D -> ... -> A) */}
                     {waitingMembers.length > 0 && !isSuspended && (
                       <div className="space-y-2.5 pt-2">
                         {effectiveNextDrawer && (
                           <div className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-1.5 text-sm font-bold text-yellow-200 backdrop-blur-xs">
-                            <span>👉 คิวคนจับถัดไป:</span>
+                            <span>👉 คิวถัดไป:</span>
                             <span className="text-white underline decoration-yellow-300 underline-offset-4">
                               {effectiveNextDrawer.display_name}
                             </span>
@@ -683,57 +583,47 @@ export function LiveStageBoard({
                           <Button
                             type="button"
                             size="lg"
-                            onClick={handleDrawNext}
+                            disabled={reelBusy}
+                            onClick={() => void handleDrawNext()}
                             className="h-14 rounded-2xl bg-white px-8 text-lg font-extrabold text-gray-900 shadow-xl hover:bg-gray-50"
                           >
                             {effectiveNextDrawer ? (
                               <>
                                 <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
-                                จับสลากให้ &ldquo;{effectiveNextDrawer.display_name}&rdquo; ต่อเลย!
+                                จับสลากให้ &ldquo;{effectiveNextDrawer.display_name}&rdquo;
                               </>
                             ) : (
                               <>
                                 <Dices className="h-5 w-5" style={{ color: theme.primary }} />
-                                สุ่มจับสลากคนถัดไป (เหลือ {waitingMembers.length} คน)
+                                จับสลากคนถัดไป (เหลือ {waitingMembers.length} คน)
                               </>
                             )}
                           </Button>
                         </div>
-                        <p className="text-xs opacity-85">
-                          วนคิวอัตโนมัติตามคนที่ถูกจับได้ (A → C → D → ... → A) • กด{" "}
-                          <kbd className="rounded bg-black/25 px-1.5 py-0.5 font-mono">Spacebar</kbd>{" "}
-                          เพื่อจับต่อได้ทันที
-                        </p>
                       </div>
                     )}
                   </div>
                 ) : (
-                  /* IDLE READY FOR FIRST DRAW */
                   <div className="space-y-6">
                     <div className="animate-gift-wiggle mx-auto flex h-32 w-32 items-center justify-center rounded-3xl border-4 border-white/40 bg-white/20 shadow-2xl">
                       <Gift className="h-16 w-16 text-white" />
                     </div>
-                    <div>
-                      <h2 className="text-3xl font-black sm:text-4xl">
-                        {effectiveNextDrawer
-                          ? `คิวเปิดวง: ${effectiveNextDrawer.display_name}`
-                          : "พร้อมจับสลากคนแรกแล้ว!"}
-                      </h2>
-                      <p className="mt-2 text-sm opacity-90">
-                        เลือกคนเริ่มเปิดวงด้านล่าง หรือกดสุ่มคนแรก แล้วระบบจะวนต่อคิว (A → C → D → ...) อัตโนมัติ!
-                      </p>
-                    </div>
+                    <h2 className="text-3xl font-black sm:text-4xl">
+                      {effectiveNextDrawer
+                        ? `คิวแรก: ${effectiveNextDrawer.display_name}`
+                        : "พร้อมจับสลากแล้ว!"}
+                    </h2>
                     <Button
                       type="button"
                       size="lg"
-                      disabled={waitingMembers.length === 0 || isSuspended}
-                      onClick={handleDrawNext}
+                      disabled={waitingMembers.length === 0 || isSuspended || reelBusy}
+                      onClick={() => void handleDrawNext()}
                       className="h-14 rounded-2xl bg-white px-8 text-lg font-extrabold text-gray-900 shadow-xl hover:bg-gray-50"
                     >
                       <Sparkles className="h-5 w-5" style={{ color: theme.primary }} />
                       {effectiveNextDrawer
-                        ? `เริ่มจับสลากให้ "${effectiveNextDrawer.display_name}" เลย!`
-                        : "🎲 สุ่มคนเปิดวงคนแรก!"}
+                        ? `จับสลากให้ "${effectiveNextDrawer.display_name}"`
+                        : "สุ่มจับสลากคนแรก"}
                     </Button>
                   </div>
                 )}
@@ -747,7 +637,7 @@ export function LiveStageBoard({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle className="flex items-center gap-2 text-sm">
                       <Users className="h-4 w-4" style={{ color: theme.primary }} />
-                      รอจับสลาก ({waitingMembers.length} คน) — ระบบวนคิวอัตโนมัติ (หรือคลิกชื่อเพื่อเปลี่ยนคิว)
+                      รอจับสลาก ({waitingMembers.length} คน)
                     </CardTitle>
                     {selectedDrawerId && (
                       <Button
@@ -757,7 +647,7 @@ export function LiveStageBoard({
                         className="h-7 text-xs"
                         onClick={() => setSelectedDrawerId(null)}
                       >
-                        กลับไปคิววนอัตโนมัติ
+                        คิวอัตโนมัติ
                       </Button>
                     )}
                   </div>
@@ -771,7 +661,7 @@ export function LiveStageBoard({
                         <button
                           key={m.id}
                           type="button"
-                          disabled={stagePhase === "rolling"}
+                          disabled={reelBusy}
                           onClick={() =>
                             setSelectedDrawerId((prev) => (prev === m.id ? null : m.id))
                           }
@@ -802,7 +692,7 @@ export function LiveStageBoard({
             )}
           </div>
 
-          {/* Right Live History Board (4 cols) */}
+          {/* Right Live History Board */}
           <Card className="h-fit lg:col-span-4">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center justify-between text-base">
@@ -815,10 +705,10 @@ export function LiveStageBoard({
                 </Badge>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2.5 max-h-[540px] overflow-y-auto">
+            <CardContent className="max-h-[540px] space-y-2.5 overflow-y-auto">
               {revealedFeed.length === 0 ? (
                 <p className="py-10 text-center text-sm text-gray-400">
-                  ยังไม่ได้เปิดผลคู่แรก
+                  ยังไม่มีผลจับสลาก
                 </p>
               ) : (
                 revealedFeed.map((item, idx) => {

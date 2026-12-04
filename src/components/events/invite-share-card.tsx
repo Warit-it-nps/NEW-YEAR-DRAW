@@ -16,7 +16,7 @@ import {
   toggleRoomLockAction,
 } from "@/actions/events";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RoomQrCode } from "@/components/events/room-qr-code";
 
@@ -101,17 +101,12 @@ export function InviteShareCard({
     <Card>
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-base">เชิญเพื่อนเข้าห้อง (Invite-Only)</CardTitle>
-            <CardDescription>
-              แชร์ลิงก์หรือรหัส 6 หลักให้เฉพาะคนในกลุ่มของคุณ
-            </CardDescription>
-          </div>
+          <CardTitle className="text-base">เชิญเพื่อนเข้าห้อง</CardTitle>
           <Badge variant={isLocked ? "destructive" : "success"}>
             {isLocked ? (
               <>
                 <Lock className="h-3 w-3" />
-                ปิดรับคนเพิ่ม (Locked)
+                ล็อกห้อง
               </>
             ) : (
               <>
@@ -211,7 +206,7 @@ export function InviteShareCard({
               ) : (
                 <Lock className="h-3.5 w-3.5" />
               )}
-              {isLocked ? "ปลดล็อกห้อง (เปิดรับคนเพิ่ม)" : "ล็อกห้อง (ปิดรับคนเพิ่ม)"}
+              {isLocked ? "ปลดล็อกห้อง" : "ล็อกห้อง"}
             </Button>
 
             <Button
@@ -222,7 +217,7 @@ export function InviteShareCard({
               onClick={handleRegenerateCode}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              สุ่มโค้ดใหม่ (หากลิงก์หลุด)
+              สุ่มรหัสใหม่
             </Button>
           </div>
         )}

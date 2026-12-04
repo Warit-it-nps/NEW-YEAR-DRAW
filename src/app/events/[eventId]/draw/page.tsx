@@ -181,14 +181,12 @@ export default async function EventDrawPage({
           /* LIVE WATCH PARTY MODE (Synced 1-by-1 from Host's Big Screen!) */
           <div className="space-y-5">
             {isManager && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-white/95 p-4 shadow-xs">
-                <p className="text-sm font-semibold text-gray-800">
-                  คุณคือ {membership.role === "host" ? "Host" : "Event Staff"} — กดจับทีละคนได้ที่หน้าเวทีกลาง
-                </p>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-white/95 p-3.5 shadow-xs">
+                <p className="text-sm font-semibold text-gray-800">ควบคุมการจับสลาก</p>
                 <Button size="sm" asChild>
                   <Link href={`/events/${event.id}/stage`}>
                     <Tv className="h-4 w-4" />
-                    เปิดเวทีจับสลาก (Live Stage)
+                    เปิดเวทีจับสลาก
                   </Link>
                 </Button>
               </div>
@@ -204,7 +202,7 @@ export default async function EventDrawPage({
               >
                 <Badge className="mb-3 bg-white/20 px-3 py-1 text-white backdrop-blur-xs">
                   <Sparkles className="h-3 w-3" />
-                  กำลังลุ้นสดทีละคนบนหน้าจอผู้จัดงาน ({stageFeed.length} / {totalExchangeCount})
+                  {stageFeed.length} / {totalExchangeCount} คน
                 </Badge>
 
                 {latestStageReveal ? (

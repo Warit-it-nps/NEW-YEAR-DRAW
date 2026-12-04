@@ -5,9 +5,8 @@ import { AppNavbar } from "@/components/layout/app-navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GiftDrawNY — ระบบจับสลากของขวัญปีใหม่ Multi-Tenant",
-  description:
-    "สร้างห้องจับสลากของขวัญปีใหม่แบบส่วนตัว แยกกลุ่มเด็ดขาด รองรับทั้ง Secret Santa และจับเบอร์ของขวัญ ปลอดภัยด้วย Row Level Security",
+  title: "GiftDrawNY — จับสลากของขวัญปีใหม่",
+  description: "สร้างห้องและร่วมจับสลากของขวัญปีใหม่กับเพื่อนและทีมงาน",
 };
 
 export const viewport: Viewport = {

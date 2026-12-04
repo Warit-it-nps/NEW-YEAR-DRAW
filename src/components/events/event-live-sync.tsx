@@ -78,7 +78,7 @@ export function EventLiveSync({
 
   return (
     <span
-      title={connected ? "อัปเดตข้อมูลห้องอัตโนมัติ" : "กำลังเชื่อมต่อใหม่..."}
+      title={connected ? "อัปเดตสด" : "กำลังเชื่อมต่อใหม่..."}
       className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-2xs"
     >
       <span className="relative flex h-2 w-2">
@@ -91,7 +91,7 @@ export function EventLiveSync({
           }`}
         />
       </span>
-      {connected ? "Live อัปเดตอัตโนมัติ" : "กำลังซิงก์..."}
+      {connected ? "Live" : "ซิงก์..."}
     </span>
   );
 }

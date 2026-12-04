@@ -102,10 +102,57 @@ body {
   animation: pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes reel-fast-loop {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes spotlight-drop {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.45) translateY(-18px);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1) translateY(0);
+  }
+}
+
+@keyframes winner-glow {
+  0%, 100% {
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.45), 0 0 64px rgba(255, 255, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 42px rgba(250, 204, 21, 0.78), 0 0 92px rgba(255, 255, 255, 0.35);
+  }
+}
+
+.animate-reel-fast {
+  animation: reel-fast-loop 0.38s linear infinite;
+  filter: blur(2.2px);
+  will-change: transform, filter;
+}
+
+.animate-spotlight-drop {
+  animation: spotlight-drop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-winner-glow {
+  animation: winner-glow 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-gift-wiggle,
   .animate-gift-shake,
-  .animate-pop-in {
+  .animate-pop-in,
+  .animate-reel-fast,
+  .animate-spotlight-drop,
+  .animate-winner-glow {
     animation: none;
+    filter: none;
   }
 }

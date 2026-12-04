@@ -269,17 +269,17 @@ export default async function EventRoomPage({
                   <div>
                     <h2 className="text-base font-bold text-gray-900">
                       {event.status === "open"
-                        ? "กำลังเปิดรับสมาชิกก่อนเริ่มจับสลาก"
+                        ? "รอเริ่มจับสลาก"
                         : event.status === "drawing"
-                        ? "เปิดให้กดจับสลากของขวัญแล้ว!"
+                        ? "กำลังจับสลาก!"
                         : "จับสลากครบทุกคนแล้ว!"}
                     </h2>
                     <p className="mt-0.5 text-sm text-gray-600">
                       {membership.participation_type === "attend_only"
-                        ? "สถานะของคุณคือ 'เข้าร่วมงานอย่างเดียว' (ไม่ได้อยู่ในวงจับสลาก)"
+                        ? "ร่วมงานอย่างเดียว (ไม่จับสลาก)"
                         : event.status === "open"
-                        ? `มีผู้ร่วมจับของขวัญพร้อมแล้ว ${exchangeCount} คน (รอ Host สั่งเริ่มจับสลาก)`
-                        : "กดเข้าสู่หน้าจอลุ้นผลจับสลากเพื่อเปิดดูผลของคุณได้เลย"}
+                        ? `ผู้ร่วมจับของขวัญ ${exchangeCount} คน`
+                        : "กดเข้าหน้าลุ้นผลได้เลย"}
                     </p>
                   </div>
                 </div>
@@ -290,7 +290,7 @@ export default async function EventRoomPage({
                       <Button size="lg" asChild>
                         <Link href={`/events/${event.id}/stage`}>
                           <Sparkles className="h-4 w-4" />
-                          เปิดเวทีจับสลากทีละคน
+                          เปิดเวทีจับสลาก
                         </Link>
                       </Button>
                     )}
@@ -302,7 +302,7 @@ export default async function EventRoomPage({
                       >
                         <Link href={`/events/${event.id}/draw`}>
                           <Gift className="h-4 w-4" />
-                          ไปหน้าลุ้นผลสด
+                          หน้าลุ้นผล
                         </Link>
                       </Button>
                     )}
@@ -363,9 +363,7 @@ export default async function EventRoomPage({
                   </div>
                   {isManager && (
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/events/${event.id}/manage`}>
-                        จัดการสมาชิก & เช็กอิน
-                      </Link>
+                      <Link href={`/events/${event.id}/manage`}>จัดการสมาชิก</Link>
                     </Button>
                   )}
                 </div>

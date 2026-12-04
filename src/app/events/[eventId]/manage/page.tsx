@@ -64,21 +64,15 @@ export default async function ManageEventPage({
           <EventLiveSync eventId={event.id} />
         </div>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            {membership.role === "host" ? (
-              <Users className="h-6 w-6" style={{ color: "var(--event-primary)" }} />
-            ) : (
-              <Shield className="h-6 w-6 text-blue-600" />
-            )}
-            <h1 className="text-2xl font-extrabold text-gray-900">
-              จัดการสมาชิก & เช็กอินของขวัญ
-            </h1>
-          </div>
-          <p className="text-sm text-gray-600">
-            ห้อง: <strong>{event.title}</strong> • สิทธิ์ของคุณ:{" "}
-            <strong>{membership.role === "host" ? "Host (สิทธิ์เต็ม)" : "Event Staff"}</strong>
-          </p>
+        <div className="flex items-center gap-2">
+          {membership.role === "host" ? (
+            <Users className="h-6 w-6" style={{ color: "var(--event-primary)" }} />
+          ) : (
+            <Shield className="h-6 w-6 text-blue-600" />
+          )}
+          <h1 className="text-2xl font-extrabold text-gray-900">
+            จัดการสมาชิก
+          </h1>
         </div>
 
         {event.is_suspended && (

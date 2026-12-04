@@ -68,11 +68,9 @@ export default async function AdminPage() {
           </div>
           <div>
             <h1 className="text-2xl font-extrabold text-gray-900">
-              Global Admin Dashboard
+              Admin
             </h1>
-            <p className="text-xs text-gray-500">
-              Super Admin: {user.email ?? user.name} • ตรวจสอบภาพรวม ระงับห้อง และดู Audit Logs
-            </p>
+            <p className="text-xs text-gray-500">{user.email ?? user.name}</p>
           </div>
         </div>
       </div>

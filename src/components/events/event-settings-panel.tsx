@@ -113,7 +113,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
 
       setFeedback({
         type: "ok",
-        text: `อัปโหลด${assetType === "logo" ? "โลโก้" : "แบนเนอร์"}เรียบร้อยแล้ว (บีบอัด WebP อัตโนมัติ)`,
+        text: `อัปโหลด${assetType === "logo" ? "โลโก้" : "แบนเนอร์"}เรียบร้อยแล้ว`,
       });
       router.refresh();
     } catch (err) {
@@ -221,16 +221,13 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
         </div>
       )}
 
-      {/* 1. Dynamic Branding: Live Preview + Logo & Banner Upload */}
+      {/* 1. Branding: Live Preview + Logo & Banner Upload */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <ImagePlus className="h-5 w-5" style={{ color: theme.primary }} />
-            โลโก้ & แบนเนอร์ประจำห้อง (Free Tier WebP ≤ 1 MB)
+            โลโก้ & แบนเนอร์
           </CardTitle>
-          <CardDescription>
-            ระบบจะบีบอัดเป็นไฟล์ WebP อัตโนมัติก่อนอัปโหลดและเขียนทับไฟล์เดิมเพื่อประหยัดพื้นที่
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {/* Real-time Live Preview */}
@@ -367,7 +364,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Palette className="h-5 w-5" style={{ color: theme.primary }} />
-              ธีมสีประจำห้อง (Dynamic CSS Variables)
+              ธีมสีห้อง
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -491,7 +488,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
             </div>
 
             <div className="space-y-2">
-              <Label>รูปแบบการเปิดผลจับสลาก</Label>
+              <Label>วิธีจับสลาก</Label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
@@ -503,10 +500,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
                   }`}
                 >
                   <span className="text-sm font-bold text-gray-900">
-                    🎬 จับทีละคนบนหน้าจอผู้จัดงาน (แนะนำ)
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    Host/Staff กดจับทีละคนบนเวทีกลาง ทุกคนลุ้นสดพร้อมกัน (กดจับก่อนคิวไม่ได้)
+                    จับทีละคนบนหน้าจอผู้จัดงาน
                   </span>
                 </button>
                 <button
@@ -519,10 +513,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
                   }`}
                 >
                   <span className="text-sm font-bold text-gray-900">
-                    📱 ต่างคนต่างกดจับเองบนมือถือ
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    ทุกคนกดเปิดผลของตัวเองเป็นความลับ (เหมาะกับ Secret Santa ที่ห้ามใครรู้)
+                    ต่างคนต่างกดจับเอง
                   </span>
                 </button>
               </div>
@@ -562,12 +553,7 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
 
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50/70 p-3.5">
-                <div>
-                  <Label htmlFor="setReqApproval">ต้องอนุมัติก่อนเข้าห้อง</Label>
-                  <p className="text-xs text-gray-500">
-                    ผู้เข้าร่วมใหม่จะติดสถานะรออนุมัติจนกว่า Host หรือ Staff จะกดยืนยัน
-                  </p>
-                </div>
+                <Label htmlFor="setReqApproval">ต้องอนุมัติก่อนเข้าห้อง</Label>
                 <Switch
                   id="setReqApproval"
                   checked={requireApproval}
@@ -577,14 +563,9 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
 
               {drawMode === "gift_number" && (
                 <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50/70 p-3.5">
-                  <div>
-                    <Label htmlFor="setRevealGiver">
-                      แสดงชื่อเจ้าของของขวัญตอนเปิดเบอร์
-                    </Label>
-                    <p className="text-xs text-gray-500">
-                      หากปิดไว้ ผู้จับจะเห็นเฉพาะหมายเลขของขวัญที่ได้ (ลุ้นชื่อเจ้าของหน้างาน)
-                    </p>
-                  </div>
+                  <Label htmlFor="setRevealGiver">
+                    แสดงชื่อเจ้าของของขวัญตอนเปิดผล
+                  </Label>
                   <Switch
                     id="setRevealGiver"
                     checked={revealGiverOnGiftNumber}
@@ -616,25 +597,18 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Shield className="h-5 w-5 text-blue-600" />
-                ทีมงานประจำห้อง (Event Staff: {staffMembers.length} คน)
-              </CardTitle>
-              <CardDescription>
-                ทีมงานสามารถอนุมัติคนเข้าห้อง เตะผู้เข้าร่วม เช็กอินของขวัญ ล็อกห้อง และสุ่มโค้ดใหม่ได้ (ไม่สามารถลบห้องได้)
-              </CardDescription>
-            </div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Shield className="h-5 w-5 text-blue-600" />
+              ทีมงาน ({staffMembers.length} คน)
+            </CardTitle>
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/events/${event.id}/manage`}>+ แต่งตั้งจากรายชื่อสมาชิก</Link>
+              <Link href={`/events/${event.id}/manage`}>+ แต่งตั้งทีมงาน</Link>
             </Button>
           </div>
         </CardHeader>
         <CardContent>
           {staffMembers.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              ยังไม่ได้แต่งตั้ง Event Staff — ไปที่หน้า &ldquo;จัดการสมาชิก&rdquo; เพื่อกดตั้งสมาชิกในห้องเป็น Staff
-            </p>
+            <p className="text-sm text-gray-500">ยังไม่มีทีมงาน</p>
           ) : (
             <div className="space-y-2">
               {staffMembers.map((staff) => (
@@ -671,15 +645,15 @@ export function EventSettingsPanel({ event, staffMembers }: EventSettingsPanelPr
         </CardContent>
       </Card>
 
-      {/* 4. Danger Zone (Host Only) */}
+      {/* 4. Delete Room (Host Only) */}
       <Card className="border-red-200 bg-red-50/40">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-red-700">
             <Trash2 className="h-5 w-5" />
-            ลบห้องจับสลาก (Danger Zone)
+            ลบห้องนี้
           </CardTitle>
           <CardDescription className="text-red-700/80">
-            การลบห้องจะลบรายชื่อสมาชิก ผลจับสลาก และรูปภาพของห้องนี้อย่างถาวร ไม่สามารถกู้คืนได้
+            ข้อมูลและผลจับสลากในห้องนี้จะถูกลบถาวร
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

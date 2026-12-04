@@ -22,7 +22,6 @@ import { EventThemeShell } from "@/components/events/event-theme-shell";
 import { JoinEventForm } from "@/components/events/join-event-form";
 import { LoginButtons } from "@/components/auth/login-buttons";
 import { RoomCodeForm } from "@/components/room-code-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DbEventMember, EventPreview } from "@/types/database";
@@ -119,9 +118,6 @@ export default async function JoinByCodePage({
                   />
                 )}
                 <div className="min-w-0">
-                  <Badge className="mb-1.5 bg-white/20 text-white backdrop-blur-xs">
-                    Invite-Only Room
-                  </Badge>
                   <h1 className="truncate text-2xl font-extrabold sm:text-3xl">
                     {preview.title}
                   </h1>
@@ -150,9 +146,6 @@ export default async function JoinByCodePage({
                   </div>
                 )}
                 <div className="min-w-0">
-                  <Badge className="mb-1.5 bg-white/20 text-white">
-                    คำเชิญเข้าร่วมห้องจับสลาก
-                  </Badge>
                   <h1 className="text-2xl font-extrabold sm:text-3xl">
                     {preview.title}
                   </h1>
@@ -227,11 +220,6 @@ export default async function JoinByCodePage({
         <Card className="shadow-md">
           <CardHeader>
             <CardTitle className="text-lg">เข้าร่วมห้องนี้</CardTitle>
-            <CardDescription>
-              {!session?.user
-                ? "เข้าสู่ระบบด้วย LINE หรือ Google ก่อนเข้าร่วมห้อง"
-                : "ยืนยันข้อมูลของคุณเพื่อเข้าสู่ห้องจับสลาก"}
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {!session?.user ? (

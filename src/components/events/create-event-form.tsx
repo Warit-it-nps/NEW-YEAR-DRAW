@@ -15,7 +15,7 @@ import { createEventAction } from "@/actions/events";
 import { DEFAULT_THEME, THEME_PRESETS } from "@/lib/theme";
 import type { DrawMode, ParticipationType, ThemeConfig } from "@/types/database";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,10 +88,7 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
       {/* 1. Basic Info & Draw Mode */}
       <Card>
         <CardHeader>
-          <CardTitle>1. ข้อมูลกิจกรรม & รูปแบบการจับสลาก</CardTitle>
-          <CardDescription>
-            สร้างห้องส่วนตัวเฉพาะกลุ่ม (จะได้รับ Invite Link และรหัส 6 หลักอัตโนมัติ)
-          </CardDescription>
+          <CardTitle>ข้อมูลกิจกรรม</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
@@ -103,40 +100,37 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
               maxLength={100}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="เช่น ปาร์ตี้ปีใหม่ทีม Product 2026"
+              placeholder="เช่น ปาร์ตี้ปีใหม่ทีม Product"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="description">คำอธิบายสั้นๆ</Label>
+            <Label htmlFor="description">คำอธิบาย</Label>
             <Input
               id="description"
               maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="เช่น งานเลี้ยงฉลองปีใหม่ พร้อมจับสลากแลกของขวัญ"
+              placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"
             />
           </div>
 
           <div className="space-y-2">
-            <Label>โหมดการจับสลาก *</Label>
+            <Label>รูปแบบการจับสลาก *</Label>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setDrawMode("secret_santa")}
-                className={`flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
+                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
                   drawMode === "secret_santa"
                     ? "border-rose-500 bg-rose-50/60"
                     : "border-gray-200 bg-white hover:border-gray-300"
                 }`}
               >
-                <Gift className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                <Gift className="h-5 w-5 shrink-0 text-rose-600" />
                 <div>
                   <p className="text-sm font-bold text-gray-900">
-                    Secret Santa (จับคู่คน)
-                  </p>
-                  <p className="mt-0.5 text-xs text-gray-600">
-                    จับชื่อเพื่อนที่จะซื้อของขวัญให้ เห็นคำใบ้/ความชอบ การันตีไม่ได้ตัวเอง
+                    จับคู่ชื่อ (Secret Santa)
                   </p>
                 </div>
               </button>
@@ -144,19 +138,16 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
               <button
                 type="button"
                 onClick={() => setDrawMode("gift_number")}
-                className={`flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
+                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
                   drawMode === "gift_number"
                     ? "border-rose-500 bg-rose-50/60"
                     : "border-gray-200 bg-white hover:border-gray-300"
                 }`}
               >
-                <Hash className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                <Hash className="h-5 w-5 shrink-0 text-amber-600" />
                 <div>
                   <p className="text-sm font-bold text-gray-900">
-                    จับเบอร์ของขวัญ (1..N)
-                  </p>
-                  <p className="mt-0.5 text-xs text-gray-600">
-                    ห่อของขวัญติดหมายเลขแล้วกดสุ่มจับเบอร์ การันตีไม่ได้ของขวัญตัวเอง
+                    จับเบอร์ของขวัญ
                   </p>
                 </div>
               </button>
@@ -176,7 +167,7 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="eventDate">วันเวลานัดจัดงาน (ไม่บังคับ)</Label>
+              <Label htmlFor="eventDate">วันเวลานัดจัดงาน</Label>
               <Input
                 id="eventDate"
                 type="datetime-local"
@@ -193,20 +184,15 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
               maxLength={2000}
               value={rulesText}
               onChange={(e) => setRulesText(e.target.value)}
-              placeholder="เช่น ห้ามซื้อของกินหมดอายุเร็ว, ห่อกระดาษให้มิดชิด, ธีมแต่งกายสีแดง-ทอง..."
+              placeholder="ระบุกติกาของกลุ่ม (ถ้ามี)"
             />
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4">
-            <div className="space-y-0.5">
-              <Label htmlFor="requireApproval" className="flex items-center gap-1.5">
-                <UserCheck className="h-4 w-4 text-rose-600" />
-                ต้องอนุมัติก่อนเข้าห้อง (Require Approval)
-              </Label>
-              <p className="text-xs text-gray-500">
-                เมื่อเปิดใช้ Host หรือ Event Staff ต้องกดอนุมัติผู้เข้าร่วมใหม่ก่อนจึงจะเห็นรายชื่อและร่วมจับสลากได้
-              </p>
-            </div>
+            <Label htmlFor="requireApproval" className="flex items-center gap-1.5">
+              <UserCheck className="h-4 w-4 text-rose-600" />
+              ต้องอนุมัติก่อนเข้าห้อง
+            </Label>
             <Switch
               id="requireApproval"
               checked={requireApproval}
@@ -216,16 +202,13 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
         </CardContent>
       </Card>
 
-      {/* 2. Dynamic Theme Picker + Live Preview */}
+      {/* 2. Theme Picker + Live Preview */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Palette className="h-5 w-5 text-rose-600" />
-            2. สีธีมประจำห้อง (Dynamic Theme)
+            ธีมสีห้อง
           </CardTitle>
-          <CardDescription>
-            เลือกธีมสำเร็จรูปหรือปรับสีเองได้ (สามารถอัปโหลดโลโก้และแบนเนอร์เพิ่มเติมหลังสร้างห้อง)
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -338,14 +321,11 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
       {/* 3. Host's Own Participation */}
       <Card>
         <CardHeader>
-          <CardTitle>3. ข้อมูลของคุณ (Host) ในห้องนี้</CardTitle>
-          <CardDescription>
-            เลือกว่าคุณต้องการร่วมจับของขวัญด้วย หรือเป็นผู้จัดงานอย่างเดียว
-          </CardDescription>
+          <CardTitle>ข้อมูลของคุณในห้องนี้</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="hostDisplayName">ชื่อเล่นที่แสดงในห้อง *</Label>
+            <Label htmlFor="hostDisplayName">ชื่อเล่น *</Label>
             <Input
               id="hostDisplayName"
               required
@@ -359,47 +339,41 @@ export function CreateEventForm({ defaultHostName }: CreateEventFormProps) {
             <button
               type="button"
               onClick={() => setHostParticipationType("exchange")}
-              className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+              className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
                 hostParticipationType === "exchange"
                   ? "border-rose-500 bg-rose-50/60"
                   : "border-gray-200 bg-white"
               }`}
             >
-              <Gift className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-              <div>
-                <p className="text-sm font-bold text-gray-900">ร่วมจับสลากของขวัญ</p>
-                <p className="text-xs text-gray-500">รวมชื่อฉันเข้าวงจับสลากด้วย</p>
-              </div>
+              <Gift className="h-5 w-5 shrink-0 text-rose-600" />
+              <p className="text-sm font-bold text-gray-900">ร่วมจับของขวัญ</p>
             </button>
 
             <button
               type="button"
               onClick={() => setHostParticipationType("attend_only")}
-              className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+              className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
                 hostParticipationType === "attend_only"
                   ? "border-rose-500 bg-rose-50/60"
                   : "border-gray-200 bg-white"
               }`}
             >
-              <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
-              <div>
-                <p className="text-sm font-bold text-gray-900">
-                  จัดงาน / เข้าร่วมอย่างเดียว
-                </p>
-                <p className="text-xs text-gray-500">ไม่ร่วมจับของขวัญในวง</p>
-              </div>
+              <PartyPopper className="h-5 w-5 shrink-0 text-purple-600" />
+              <p className="text-sm font-bold text-gray-900">
+                จัดงานอย่างเดียว (ไม่จับสลาก)
+              </p>
             </button>
           </div>
 
           {hostParticipationType === "exchange" && (
             <div className="space-y-1.5">
-              <Label htmlFor="hostWishNote">คำใบ้ของขวัญที่ชอบ / สิ่งที่แพ้ (ไม่บังคับ)</Label>
+              <Label htmlFor="hostWishNote">คำใบ้ของขวัญ (ไม่บังคับ)</Label>
               <Input
                 id="hostWishNote"
                 maxLength={300}
                 value={hostWishNote}
                 onChange={(e) => setHostWishNote(e.target.value)}
-                placeholder="เช่น ชอบของแต่งโต๊ะทำงาน ไม่ทานถั่ว"
+                placeholder="เช่น ชอบแก้วเก็บความเย็น / แพ้ถั่ว"
               />
             </div>
           )}

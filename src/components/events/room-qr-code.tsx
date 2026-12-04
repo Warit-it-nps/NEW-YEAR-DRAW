@@ -149,15 +149,10 @@ export function RoomQrCode({
           </button>
 
           <div className="flex-1 space-y-2 text-center sm:text-left">
-            <div>
-              <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-gray-900 sm:justify-start">
-                <QrCode className="h-4 w-4 text-rose-600" />
-                QR Code สำหรับเข้าห้อง
-              </p>
-              <p className="mt-0.5 text-xs text-gray-500">
-                เปิดจอใหญ่ให้เพื่อนสแกนหน้างาน หรือบันทึกรูปส่งเข้ากลุ่ม LINE ได้ทันที
-              </p>
-            </div>
+            <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-gray-900 sm:justify-start">
+              <QrCode className="h-4 w-4 text-rose-600" />
+              QR Code เข้าห้อง
+            </p>
 
             <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
               <Button
@@ -168,7 +163,7 @@ export function RoomQrCode({
                 disabled={!dataUrl}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
-                ขยาย QR เต็มจอ
+                ขยาย QR
               </Button>
               <Button
                 type="button"
@@ -178,7 +173,7 @@ export function RoomQrCode({
                 disabled={!dataUrl}
               >
                 <Download className="h-3.5 w-3.5" />
-                บันทึกรูป PNG
+                บันทึก PNG
               </Button>
             </div>
           </div>
@@ -207,9 +202,6 @@ export function RoomQrCode({
               <X className="h-5 w-5" />
             </button>
 
-            <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
-              Scan to Join
-            </p>
             {eventTitle && (
               <h3 className="mt-1 truncate px-6 text-lg font-extrabold text-gray-900">
                 {eventTitle}

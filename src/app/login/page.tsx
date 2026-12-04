@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { Gift, AlertCircle } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginButtons } from "@/components/auth/login-buttons";
 import { sanitizeCallbackUrl } from "@/lib/utils";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  AccountBanned: "บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ",
-  OAuthSyncFailed: "ไม่สามารถเชื่อมต่อข้อมูลบัญชีกับฐานข้อมูลได้ กรุณาตรวจสอบค่า Supabase ใน .env.local และตรวจสอบว่ารัน schema.sql แล้ว",
-  OAuthAccountNotLinked: "อีเมลนี้ถูกเชื่อมต่อกับผู้ให้บริการอื่นแล้ว กรุณาใช้วิธีเดิมในการเข้าสู่ระบบ",
-  Configuration: "ตั้งค่าการเข้าสู่ระบบไม่สมบูรณ์ (ตรวจสอบ AUTH_SECRET, AUTH_GOOGLE_ID/SECRET หรือ AUTH_LINE_ID/SECRET ใน .env.local แล้วรีสตาร์ตเซิร์ฟเวอร์)",
-  OAuthSignin: "ไม่สามารถเริ่มเชื่อมต่อกับผู้ให้บริการ OAuth ได้ กรุณาตรวจสอบ Client ID / Secret",
-  OAuthCallback: "Callback จากผู้ให้บริการไม่สำเร็จ กรุณาตรวจสอบ Authorized Redirect URI",
-  OAuthCallbackError: "Callback จากผู้ให้บริการไม่สำเร็จ กรุณาตรวจสอบ Authorized Redirect URI และ Client Secret",
-  AccessDenied: "คุณยกเลิกการเข้าสู่ระบบหรือไม่ได้รับอนุญาตให้เข้าถึง",
+  AccountBanned: "บัญชีของคุณถูกระงับการใช้งาน",
+  OAuthSyncFailed: "ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่",
+  OAuthAccountNotLinked: "อีเมลนี้เชื่อมต่อกับบัญชีอื่นแล้ว กรุณาใช้วิธีเดิม",
+  Configuration: "ตั้งค่าการเข้าสู่ระบบไม่สมบูรณ์",
+  OAuthSignin: "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่",
+  OAuthCallback: "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่",
+  OAuthCallbackError: "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่",
+  AccessDenied: "ยกเลิกการเข้าสู่ระบบ",
   Default: "เกิดข้อผิดพลาดในการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง",
 };
 
@@ -34,10 +34,7 @@ export default async function LoginPage({
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
             <Gift className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl">เข้าสู่ระบบ GiftDrawNY</CardTitle>
-          <CardDescription>
-            ล็อกอินด้วย LINE หรือ Google เพื่อสร้างห้องหรือเข้าร่วมจับสลาก
-          </CardDescription>
+          <CardTitle className="text-2xl">เข้าสู่ระบบ</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           {errorMessage && (
@@ -52,15 +49,10 @@ export default async function LoginPage({
 
           <LoginButtons callbackUrl={safeCallbackUrl} />
 
-          <p className="text-center text-xs leading-relaxed text-gray-500">
-            ข้อมูลในแต่ละห้องจะถูกแยกขาดจากกันด้วยระบบ Row Level Security (RLS)
-            และจะไม่เปิดเผยอีเมลของคุณให้สมาชิกคนอื่นเห็น
-          </p>
-
           <div className="text-center">
             <Link
               href="/"
-              className="text-xs font-medium text-rose-600 hover:underline"
+              className="text-xs font-medium text-gray-500 hover:text-gray-900"
             >
               ← กลับหน้าแรก
             </Link>
