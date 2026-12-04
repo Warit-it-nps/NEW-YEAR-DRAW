@@ -114,7 +114,7 @@ export function DrawRevealStage({
 
     const minSuspenseMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 300
-      : 2100;
+      : 4000;
 
     try {
       const [apiResponse] = await Promise.all([

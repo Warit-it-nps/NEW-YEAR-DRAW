@@ -48,8 +48,8 @@ interface CinematicSlotReelProps {
 }
 
 const ITEM_HEIGHT = 88;
-const LANDING_INDEX = 26;
-const TOTAL_SLOTS = 30;
+const LANDING_INDEX = 42;
+const TOTAL_SLOTS = 46;
 
 export function CinematicSlotReel({
   open,
@@ -192,12 +192,14 @@ export function CinematicSlotReel({
       });
     });
 
-    // Motion blur fades out gradually as the reel slows down
-    timers.push(setTimeout(() => setBlurLevel("medium"), 800));
-    timers.push(setTimeout(() => setBlurLevel("none"), 1550));
+    // Motion blur fades out gradually as the reel slows down over 4.5s
+    timers.push(setTimeout(() => setBlurLevel("medium"), 1500));
+    timers.push(setTimeout(() => setBlurLevel("none"), 2800));
 
-    // Mechanical decelerating slot-reel ticks synced to slowdown curve
-    const tickScheduleMs = [240, 420, 620, 850, 1120, 1430, 1780, 2150, 2480];
+    // Mechanical decelerating slot-reel ticks synced to the 4.5s slowdown curve
+    const tickScheduleMs = [
+      300, 560, 860, 1200, 1580, 2000, 2460, 2960, 3500, 4050, 4420,
+    ];
     tickScheduleMs.forEach((ms, idx) => {
       timers.push(
         setTimeout(() => {
@@ -236,7 +238,7 @@ export function CinematicSlotReel({
             colors,
           });
         }, 220);
-      }, 2750)
+      }, 4550)
     );
 
     return () => {
@@ -415,7 +417,7 @@ export function CinematicSlotReel({
                   transform: `translateY(${translateY}px)`,
                   transition:
                     phase === "decelerating"
-                      ? "transform 2.7s cubic-bezier(0.08, 0.88, 0.16, 1), filter 0.45s ease-out"
+                      ? "transform 4.5s cubic-bezier(0.08, 0.88, 0.16, 1), filter 0.6s ease-out"
                       : "filter 0.3s ease-out",
                   filter:
                     blurLevel === "high"

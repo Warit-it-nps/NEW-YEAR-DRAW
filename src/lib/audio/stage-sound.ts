@@ -87,8 +87,8 @@ export class StageSoundEngine {
     const step = () => {
       if (!this.drumrollActive) return;
       const elapsed = performance.now() - startTime;
-      // Ramp intensity & speed over ~2.8s
-      const progress = Math.min(elapsed / 2800, 1);
+      // Ramp intensity & speed over ~5.8s
+      const progress = Math.min(elapsed / 5800, 1);
       const volume = 0.055 + progress * 0.095;
       const intervalMs = Math.max(44, Math.round(92 - progress * 46));
 

@@ -183,7 +183,7 @@ export function LiveStageBoard({
 
     const minFastSpinMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 100
-      : 750;
+      : 1800;
 
     try {
       const [revealed] = await Promise.all([
